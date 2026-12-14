@@ -1,0 +1,99 @@
+import { createReadStream, readFileSync, statSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import path from "node:path";
+import { changePost, connect, loadHistory, loadPosts } from "./db.ts";
+import { listMedia, MEDIA_TYPES, resolveMedia, UserError } from "./posts.ts";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const PORT = Number(process.env.PORT ?? 4400);
+const MARKETING_DIR = path.resolve(ROOT, process.env.MARKETING_DIR ?? "../marketing");
+const PAGE = path.join(import.meta.dirname, "ui.html");
+const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+const sql = connect();
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  let body = "";
+  req.setEncoding("utf8");
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 50_000) throw new UserError("الطلب كبير كتير.");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    throw new UserError("طلب مو صحيح.");
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new UserError("طلب مو صحيح.");
+  return parsed as Record<string, unknown>;
+}
+
+/** Sends a media file, with byte ranges so that videos can be skipped through. */
+function sendMedia(req: IncomingMessage, res: ServerResponse, relative: string): void {
+  const file = resolveMedia(MARKETING_DIR, relative);
+  if (!file) return sendJson(res, 404, { error: "الملف مو موجود." });
+  const size = statSync(file).size;
+  const headers = {
+    "content-type": MEDIA_TYPES[path.extname(file).toLowerCase()],
+    "accept-ranges": "bytes",
+    "cache-control": "no-cache",
+  };
+  const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+  const start = range ? Number(range[1]) : 0;
+  const end = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+  if (range && start > end) {
+    res.writeHead(416, { "content-range": `bytes */${size}` }).end();
+    return;
+  }
+  res.writeHead(range ? 206 : 200, {
+    ...headers,
+    "content-length": end - start + 1,
+    ...(range && { "content-range": `bytes ${start}-${end}/${size}` }),
+  });
+  createReadStream(file, { start, end }).on("error", () => res.destroy()).pipe(res);
+}
+
+async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  // Only this computer's own page may talk to the server: blocks other websites open in the same browser.
+  const site = req.headers["sec-fetch-site"];
+  if (!HOSTS.includes(req.headers.host ?? "") || (site && site !== "same-origin" && site !== "none")) {
+    return sendJson(res, 403, { error: "ممنوع." });
+  }
+  const { pathname } = new URL(req.url ?? "/", `http://${HOSTS[0]}`);
+
+  if (req.method === "GET" && pathname === "/") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    res.end(readFileSync(PAGE));
+  } else if (req.method === "GET" && pathname === "/api/state") {
+    sendJson(res, 200, {
+      posts: await loadPosts(sql),
+      history: await loadHistory(sql),
+      media: listMedia(MARKETING_DIR),
+    });
+  } else if (req.method === "GET" && pathname.startsWith("/media/")) {
+    sendMedia(req, res, decodeURIComponent(pathname.slice("/media/".length)));
+  } else if (req.method === "POST" && pathname.startsWith("/api/posts/")) {
+    if (!req.headers["content-type"]?.startsWith("application/json")) throw new UserError("طلب مو صحيح.");
+    const change = await readJson(req);
+    const post = await changePost(sql, pathname.slice("/api/posts/".length), change, listMedia(MARKETING_DIR));
+    if (!post) return sendJson(res, 404, { error: "المنشور مو موجود." });
+    sendJson(res, 200, post);
+  } else {
+    sendJson(res, 404, { error: "الصفحة مو موجودة." });
+  }
+}
+
+createServer((req, res) => {
+  handle(req, res).catch((error: unknown) => {
+    if (error instanceof UserError) return sendJson(res, 400, { error: error.message });
+    if (error instanceof URIError) return sendJson(res, 400, { error: "طلب مو صحيح." });
+    console.error(error);
+    if (res.headersSent) res.destroy();
+    else sendJson(res, 500, { error: "صار خطأ بالسيرفر. شوف التيرمنال." });
+  });
+}).listen(PORT, "127.0.0.1", () => console.log(`Rivo marketing: http://localhost:${PORT}`));

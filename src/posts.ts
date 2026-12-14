@@ -1,0 +1,116 @@
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
+
+export type Status = "todo" | "review" | "changes" | "approved" | "scheduled" | "published";
+
+export interface Post {
+  id: string;
+  date: string;
+  time: string;
+  topic: string;
+  format: "image" | "carousel" | "reel";
+  caption: string;
+  /** Design idea or reel script. */
+  visual: string;
+  /** Finished file, relative to the marketing folder. */
+  media: string | null;
+  /** What must be solved before publishing; empty if nothing. */
+  todo: string;
+  todoDone: boolean;
+  status: Status;
+  note: string;
+  link: string;
+}
+
+export const MEDIA_TYPES: Record<string, string> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".mp4": "video/mp4",
+};
+const CAPTION_LIMIT = 2200; // Instagram's limit
+
+export class UserError extends Error {}
+
+function text(value: unknown, limit: number): string {
+  if (typeof value !== "string" || value.length > limit) throw new UserError("النص طويل كتير أو مو صحيح.");
+  return value.trim();
+}
+
+/** Applies one change from the page. Throws a UserError (shown to the user) if it is not allowed. */
+export function applyChange(post: Post, change: Record<string, unknown>, mediaFiles: string[]): Post {
+  const next = { ...post };
+  const locked = post.status === "scheduled" || post.status === "published";
+
+  if ("caption" in change || "media" in change || "todoDone" in change) {
+    if (locked) throw new UserError("المنشور مجدول أو منشور. رجّعو للمراجعة قبل ما تعدّلو.");
+  }
+  if ("caption" in change) {
+    next.caption = text(change.caption, CAPTION_LIMIT);
+    if (next.caption === "") throw new UserError("النص فاضي.");
+  }
+  if ("media" in change) {
+    if (typeof change.media !== "string" || !mediaFiles.includes(change.media)) throw new UserError("الملف مو موجود.");
+    next.media = change.media;
+  }
+  if ("todoDone" in change) next.todoDone = change.todoDone === true;
+  if ("note" in change) next.note = text(change.note, 2000);
+  if ("link" in change) {
+    next.link = text(change.link, 500);
+    if (next.link !== "" && !/^https:\/\//.test(next.link)) throw new UserError("الرابط لازم يبلّش بـ https://");
+  }
+
+  // An approval is only valid for exactly what was approved.
+  const edited = next.caption !== post.caption || next.media !== post.media || (post.todoDone && !next.todoDone);
+  if (edited && post.status === "approved") next.status = "review";
+  if (next.media && post.status === "todo") next.status = "review";
+
+  if ("status" in change) {
+    const open = next.todo !== "" && !next.todoDone;
+    switch (change.status) {
+      case "review":
+        next.status = next.media ? "review" : "todo";
+        break;
+      case "changes":
+        if (next.note === "") throw new UserError("اكتب شو بدك يتعدّل.");
+        next.status = "changes";
+        break;
+      case "approved":
+        if (!next.media) throw new UserError("ما في صورة أو فيديو لسّا.");
+        if (open) throw new UserError("في شي ناقص قبل النشر. حلّو وعلّم عليه، وبعدين وافق.");
+        next.status = "approved";
+        break;
+      case "scheduled":
+        if (next.status !== "approved") throw new UserError("لازم توافق عليه قبل ما ينجدول.");
+        next.status = "scheduled";
+        break;
+      case "published":
+        if (next.status !== "approved" && next.status !== "scheduled") throw new UserError("لازم توافق عليه قبل النشر.");
+        next.status = "published";
+        break;
+      default:
+        throw new UserError("حالة مو معروفة.");
+    }
+  }
+  return next;
+}
+
+/** Full path of a media file, or null if it is outside the folder, not a media type, or missing. */
+export function resolveMedia(root: string, relative: string): string | null {
+  const base = path.resolve(root);
+  const full = path.resolve(base, relative);
+  const allowed = full.startsWith(base + path.sep) && path.extname(full).toLowerCase() in MEDIA_TYPES;
+  return allowed && existsSync(full) ? full : null;
+}
+
+export function listMedia(root: string): string[] {
+  return ["posts", "videos"]
+    .filter((folder) => existsSync(path.join(root, folder)))
+    .flatMap((folder) =>
+      (readdirSync(path.join(root, folder), { recursive: true }) as string[]).map((file) => path.join(folder, file)),
+    )
+    .filter((file) => path.extname(file).toLowerCase() in MEDIA_TYPES)
+    .map((file) => file.replaceAll("\\", "/"))
+    .sort();
+}

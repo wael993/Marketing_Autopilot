@@ -1,5 +1,8 @@
 # Meta setup (Facebook, Instagram, Messenger, comments)
 
+> **Not needed for posting.** Since 2026-12-14 the plan is to publish through Metricool, so stages 3–4 need no Meta app.
+> Keep this page for stage 5 (only if we build our own inbox) and stage 7. The stage numbers below are from the old plan.
+
 What we need from Meta for stages 3–7. Researched 2026-12-14 from Meta docs and third-party guides.
 **Items marked ⚠️ are not confirmed in Meta's own docs; check before building.**
 

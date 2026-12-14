@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:18
+    container_name: rivo-marketing-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: marketing
+      POSTGRES_DB: marketing
+    env_file: .env.db # POSTGRES_PASSWORD
+    ports:
+      - "127.0.0.1:5434:5432" # this computer only; 5432 and 5433 are used by other Rivo projects
+    volumes:
+      - marketing_db:/var/lib/postgresql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro # runs only when the database is first created
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U marketing -d marketing"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  marketing_db:

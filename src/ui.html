@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسويق ريڤو</title>
+<link rel="icon" href="data:,">
+<style>
+:root { --teal: #176560; --deep: #124f4b; --tint: #dfe9e6; --paper: #f4f1ea; --ink: #111; --soft: #55605e; --line: #d8d4ca; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 system-ui, "Segoe UI", sans-serif; }
+button, select, textarea, input { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 6px 18px; border: 1px solid var(--teal); border-radius: 8px; background: #fff; color: var(--teal); cursor: pointer; }
+button.main { background: var(--teal); color: #fff; }
+button:hover { background: var(--tint); } button.main:hover { background: var(--deep); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+header { background: var(--teal); color: #fff; padding: 18px max(16px, calc((100vw - 1180px) / 2)); }
+h1 { margin: 0; font-size: 24px; font-weight: 600; } header p { margin: 0; }
+main { max-width: 1212px; margin: auto; padding: 20px 16px 60px; }
+#filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+#filters button { border-color: var(--line); color: var(--ink); }
+#filters button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; }
+#filters b { margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+#list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.card { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: start; border-color: var(--line); color: var(--ink); background: #fff; }
+.card:hover { background: #fff; border-color: var(--teal); }
+.thumb { display: grid; place-items: center; width: 100%; aspect-ratio: 4/5; background: var(--tint); color: var(--teal); overflow: hidden; }
+.thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.info { padding: 10px 14px 14px; display: grid; gap: 4px; justify-items: start; }
+.info strong { font-weight: 600; line-height: 1.5; } .soft { color: var(--soft); font-size: 14px; }
+.badge { padding: 1px 10px; border-radius: 6px; font-size: 14px; background: var(--tint); color: var(--deep); }
+.badge.review { background: var(--teal); color: #fff; } .badge.changes { background: var(--ink); color: #fff; }
+.badge.todo { background: var(--paper); color: var(--ink); }
+dialog { width: min(1000px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 12px; overflow: auto; }
+dialog::backdrop { background: rgb(17 17 17 / .6); }
+.top { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--line); }
+.top h2 { margin: 0; font-size: 20px; line-height: 1.5; }
+.body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; padding: 20px; }
+.body > div { display: grid; gap: 14px; align-content: start; }
+.body img, .body video { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: var(--paper); border-radius: 8px; }
+label { display: grid; gap: 4px; font-weight: 600; }
+textarea, select, input[type=url] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; border-radius: 8px; background: #fff; font-weight: 400; min-height: 44px; }
+textarea { resize: vertical; line-height: 1.8; }
+.script { margin: 0; padding: 12px 14px; background: var(--paper); border-radius: 8px; white-space: pre-wrap; font: inherit; }
+.need { padding: 12px 14px; border: 2px solid var(--teal); border-radius: 8px; } .need p { margin: 0 0 6px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; } .check input { width: 22px; height: 22px; accent-color: var(--teal); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.msg { min-height: 1.7em; margin: 0; font-weight: 600; }
+.old { grid-column: 1 / -1; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+.old p { margin: 0; } .old a { color: var(--teal); } .warn { font-weight: 600; }
+.empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) { .body { grid-template-columns: minmax(0, 1fr); padding: 16px; } #list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .info { padding: 8px 10px 12px; } }
+</style>
+</head>
+<body>
+<header><h1>تسويق ريڤو</h1><p id="next"></p></header>
+<main>
+  <nav id="filters" aria-label="تصفية المنشورات"></nav>
+  <section id="list" aria-live="polite"><p class="empty">عم يحمّل…</p></section>
+</main>
+<dialog id="detail" aria-labelledby="title">
+  <div class="top"><div><h2 id="title"></h2><span id="when" class="soft"></span> <span id="badge" class="badge"></span></div><button id="close">إغلاق</button></div>
+  <div class="body">
+    <div>
+      <div id="preview"></div>
+      <label>الصورة أو الفيديو<select id="media"></select></label>
+    </div>
+    <div>
+      <label>النص<textarea id="caption" rows="11" maxlength="2200"></textarea></label>
+      <div class="actions"><button id="save">احفظ النص</button><button id="copy">انسخ النص</button></div>
+      <div id="need" class="need"><p><b>ناقص قبل النشر:</b> <span id="todo"></span></p><label class="check"><input type="checkbox" id="done">انحلّت</label></div>
+      <details id="scriptBox"><summary>السكريبت أو فكرة التصميم</summary><pre id="script" class="script"></pre></details>
+      <label>ملاحظاتك<textarea id="note" rows="2" placeholder="شو بدك يتعدّل؟"></textarea></label>
+      <label id="linkBox">رابط المنشور (اختياري)<input type="url" id="link" dir="ltr" placeholder="https://"></label>
+      <p id="msg" class="msg" role="status"></p>
+      <div class="actions" id="actions"></div>
+    </div>
+  </div>
+</dialog>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const STATUS = { todo: "بدو شغل", review: "بانتظار موافقتك", changes: "بدو تعديل", approved: "موافق عليه", scheduled: "مجدول", published: "منشور" };
+const FORMAT = { image: "صورة", carousel: "كاروسيل", reel: "فيديو" };
+const FILTERS = [
+  ["all", "الكل", () => true],
+  ["videos", "فيديوهات جاهزة", (p) => p.format === "reel" && p.media],
+  ...Object.entries(STATUS).map(([key, name]) => [key, name, (p) => p.status === key]),
+];
+let state = { posts: [], history: null, media: [] };
+let filter = "all";
+let current = null;
+
+const url = (file) => "/media/" + file.split("/").map(encodeURIComponent).join("/");
+const day = (date) => new Date(date + "T00:00:00Z").toLocaleDateString("ar-SY", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC", numberingSystem: "latn" });
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+function media(file, controls) {
+  if (!file.endsWith(".mp4")) return el("img", { src: url(file), alt: "", loading: "lazy" });
+  // "#t" shows a real frame instead of a black one before the video plays.
+  return el("video", { src: url(file) + (controls ? "" : "#t=1"), controls, preload: "metadata", muted: !controls });
+}
+
+function render() {
+  const waiting = state.posts.filter((p) => p.status === "review").length;
+  const next = state.posts.find((p) => p.status !== "published");
+  $("next").textContent = next ? `${waiting} بانتظار موافقتك. المنشور الجاي: ${next.topic}، ${day(next.date)}` : "كل المنشورات انتشرت.";
+
+  const old = state.history?.posts ?? [];
+  $("filters").replaceChildren(...FILTERS.map(([key, name, test]) => {
+    const count = state.posts.filter(test).length + (key === "published" ? old.length : 0);
+    const button = el("button", { onclick: () => { filter = key; render(); } }, name, el("b", {}, String(count)));
+    button.setAttribute("aria-pressed", String(filter === key));
+    return button;
+  }));
+
+  const cards = state.posts.filter(FILTERS.find(([key]) => key === filter)[2]).map((p) =>
+    el("button", { className: "card", onclick: () => { location.hash = p.id; } },
+      el("span", { className: "thumb" }, p.media ? media(p.media, false) : "لسّا ما انعمل"),
+      el("span", { className: "info" },
+        el("span", { className: "badge " + p.status }, STATUS[p.status]),
+        el("strong", {}, p.topic),
+        el("span", { className: "soft" }, `${day(p.date)}، ${p.time}، ${FORMAT[p.format]}`))));
+  if (filter === "published" && old.length) {
+    cards.push(el("p", { className: "old" }, `منشورات قديمة على فيسبوك، من Metricool بتاريخ ${day(state.history.updated)}:`));
+    cards.push(...old.map((p) => el("article", { className: "old" },
+      el("p", {}, el("a", { href: p.link, target: "_blank", rel: "noreferrer" }, p.text)),
+      el("p", { className: "soft" }, `${day(p.date.slice(0, 10))}، وصل لـ ${p.reach}، تفاعلات ${p.reactions}، تعليقات ${p.comments}`))));
+  }
+  $("list").replaceChildren(...(cards.length ? cards : [el("p", { className: "empty" }, "ما في شي هون هلق.")]));
+}
+
+function button(name, change, main = false) {
+  return el("button", { className: main ? "main" : "", onclick: () => save(change()) }, name);
+}
+
+function open(post) {
+  current = post;
+  const locked = post.status === "scheduled" || post.status === "published";
+  const blocked = !post.media || (post.todo !== "" && !post.todoDone);
+  $("title").textContent = post.topic;
+  $("when").textContent = `${day(post.date)}، ${post.time} بتوقيت سوريا، ${FORMAT[post.format]}`;
+  $("badge").textContent = STATUS[post.status];
+  $("badge").className = "badge " + post.status;
+  // Keep the player as it is when only text changed, so a playing video does not restart.
+  if ($("preview").dataset.file !== post.id + post.media) {
+    $("preview").dataset.file = post.id + post.media;
+    $("preview").replaceChildren(post.media ? media(post.media, true) : el("div", { className: "thumb" }, "لسّا ما انعمل"));
+  }
+  $("media").replaceChildren(...(post.media ? [] : [el("option", { value: "" }, "اختار ملف جاهز…")]), ...state.media.map((f) => el("option", { value: f }, f)));
+  $("media").value = post.media ?? "";
+  $("caption").value = post.caption;
+  $("note").value = post.note;
+  $("link").value = post.link;
+  $("todo").textContent = post.todo;
+  $("done").checked = post.todoDone;
+  $("need").hidden = post.todo === "";
+  $("script").textContent = post.visual;
+  $("scriptBox").hidden = post.visual === "";
+  $("scriptBox").open = !post.media;
+  for (const id of ["media", "caption", "save", "done"]) $(id).disabled = locked;
+  $("linkBox").hidden = post.status !== "scheduled" && post.status !== "approved" && post.status !== "published";
+
+  const approve = button("موافقة", () => ({ ...texts(), status: "approved" }), true);
+  approve.disabled = blocked;
+  const changes = button("بدو تعديل", () => ({ ...texts(), status: "changes" }));
+  const back = button("رجّعو للمراجعة", () => ({ status: "review" }));
+  const published = button("انتشر", () => ({ link: $("link").value, status: "published" }));
+  $("actions").replaceChildren(...{
+    todo: [changes], review: [approve, changes], changes: [approve, back],
+    approved: [button("انجدول بـ Metricool", () => ({ status: "scheduled" }), true), published, back],
+    scheduled: [published, back], published: [back],
+  }[post.status]);
+  if (!$("detail").open) $("detail").showModal();
+}
+
+const texts = () => ({ caption: $("caption").value, note: $("note").value });
+const unsaved = () => current && ($("caption").value !== current.caption || $("note").value !== current.note);
+
+async function save(change) {
+  $("msg").textContent = "";
+  try {
+    const res = await fetch("/api/posts/" + current.id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(change) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error);
+    state.posts = state.posts.map((p) => (p.id === body.id ? body : p));
+    render();
+    open(body);
+    $("msg").textContent = "انحفظ.";
+  } catch (error) {
+    $("msg").textContent = error instanceof TypeError ? "السيرفر مو شغّال. شغّل npm run ui" : error.message;
+    $("done").checked = current.todoDone;
+    $("media").value = current.media ?? "";
+  }
+}
+
+$("save").onclick = () => save(texts());
+$("done").onchange = () => save({ ...texts(), todoDone: $("done").checked });
+$("media").onchange = () => save({ ...texts(), media: $("media").value });
+$("copy").onclick = async () => { await navigator.clipboard.writeText($("caption").value); $("msg").textContent = "انتسخ."; };
+$("close").onclick = () => $("detail").requestClose();
+$("detail").oncancel = (event) => { if (unsaved() && !confirm("في تعديلات ما انحفظت. تسكّر بدون حفظ؟")) event.preventDefault(); };
+$("detail").onclose = () => {
+  current = null;
+  $("msg").textContent = "";
+  $("preview").replaceChildren();
+  delete $("preview").dataset.file;
+  history.replaceState(null, "", location.pathname);
+};
+addEventListener("beforeunload", (event) => { if (unsaved()) event.preventDefault(); });
+
+function openFromHash() {
+  const post = state.posts.find((p) => p.id === location.hash.slice(1));
+  if (post) open(post);
+}
+addEventListener("hashchange", openFromHash);
+
+async function load() {
+  const res = await fetch("/api/state");
+  if (!res.ok) throw new Error((await res.json()).error);
+  state = await res.json();
+  render();
+}
+load().then(openFromHash).catch((error) => { $("list").replaceChildren(el("p", { className: "empty" }, "ما قدرنا نحمّل المنشورات. " + error.message)); });
+// Pick up changes made outside the page (e.g. by Claude) when coming back to it.
+addEventListener("focus", () => { if (!current) load().catch(() => {}); });
+</script>
+</body>
+</html>

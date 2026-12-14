@@ -1,13 +1,13 @@
 # Marketing Autopilot
 
-An internal "marketing department" for our company, a software solutions service provider (Dienstleister):
+The "marketing department" for **Rivo** (ريڤو), a store management platform for shops in Syria:
 
-- **Posts:** writes and publishes posts on Facebook, Instagram and other channels automatically.
-- **Customer messages:** answers customers on Facebook Messenger and in comments on our Facebook/Instagram posts.
+- **Posts:** writes posts in Levantine Arabic and, once approved, publishes them on all our channels together.
+- **Customer messages:** helps answer comments and messages.
 
 ## Vision
 
-1. **Now:** manage our own social media accounts. Goal: more sales and a stronger brand on the market.
+1. **Now:** manage our own social media accounts. Goal: more free trials and subscribers.
 2. **Later (once it works for us):** manage other companies' social media accounts as a service.
 
 Built step by step: walking → scooter → e-scooter → bike → e-bike → car → Porsche → e-Porsche.
@@ -15,7 +15,8 @@ Each stage must work on its own before the next one starts.
 
 ## Status
 
-- Current stage: **1 – Walking** (in progress: code ready, needs company description + API key)
+- Current stage: **1 – Walking** (in progress: code and Rivo config ready, needs an API key and a quality review)
+- Nothing is published by this project yet.
 
 ## Project structure
 
@@ -24,31 +25,50 @@ Each stage must work on its own before the next one starts.
 | [PLAN.md](PLAN.md) | Roadmap: all 8 stages, goals and "done when" criteria |
 | [backlog/](backlog/) | Tasks per stage, one file per stage |
 | [docs/](docs/) | Principles, decisions, open questions, [Meta setup](docs/meta-setup.md) |
-| [config/](config/) | Inputs: [company.md](config/company.md) (facts), [brand.md](config/brand.md) (voice), [faq.md](config/faq.md) (answers for replies), [calendar.md](config/calendar.md) (dates, rhythm) |
+| [config/](config/) | Inputs: [company.md](config/company.md) (facts), [brand.md](config/brand.md) (voice), [faq.md](config/faq.md) (answers for replies), [calendar.md](config/calendar.md) (topics, rhythm) |
+| [db/](db/) | [schema.sql](db/schema.sql): database tables. `posts`: every planned post with its text, file and status. `old_posts`: older Facebook posts, copied from Metricool |
 | [src/](src/) | Code |
 | `output/` | Generated posts (not in git) |
+
+Designs, videos and the brand guidelines live outside this repo, in the `marketing` folder next to it.
 
 ## Tech
 
 - TypeScript (Node.js)
 - Claude API (Anthropic)
-- Content in German and English
+- PostgreSQL 18 in Docker ([docker-compose.yml](docker-compose.yml)), only reachable from this computer
+- Local web page without a framework ([server.ts](src/server.ts), [ui.html](src/ui.html)); only reachable from this computer
+- Metricool for publishing (from stage 3)
+- Content in Levantine Arabic
 
 ## Setup
 
-Requires Node.js 23.6 or newer (runs TypeScript directly, no build step).
+Requires Node.js 23.6 or newer (runs TypeScript directly, no build step) and Docker Desktop.
 
 ```bash
 npm install
-cp .env.example .env   # then put the company's ANTHROPIC_API_KEY in .env
+cp .env.example .env   # then put the ANTHROPIC_API_KEY in .env
 ```
 
-Fill in [config/company.md](config/company.md) (remove the `TODO` line).
+Create `.env.db` with one line, `POSTGRES_PASSWORD=` and a long random password, before the first `npm run ui`.
+The database is created on that first start; later changes to `db/schema.sql` must be applied by hand.
+
+All posts are only in the database, not in git. Run `npm run backup` regularly and keep a copy of `output/backup.sql` somewhere else.
+
+Check the files in [config/](config/): everything the posts say comes from there.
 
 ## Usage
 
+Post status in the app: needs work → waiting for approval → approved → scheduled → published.
+The app does not publish anything itself. Editing an approved post cancels its approval.
+Finished images and videos go in `marketing/posts` or `marketing/videos`; then choose the file in the post.
+`npm run generate` writes a Markdown draft; its posts are not added to the app automatically yet.
+
 ```bash
-npm run generate    # writes output/posts-YYYY-MM-DD.md (7 days, FB + IG, DE + EN)
-npm test            # unit tests
-npm run typecheck   # TypeScript check
+npm run ui                        # starts the database and the app: see, edit and approve posts at http://localhost:4400
+npm run backup                    # saves the database in output/backup.sql (replaces the last backup)
+npm run generate                  # 4 weeks of posts from today, saved in output/
+npm run generate -- 2027-01-04    # the same, from a chosen start date
+npm test                          # unit tests, and a database test (the database must be running)
+npm run typecheck                 # TypeScript check
 ```

@@ -22,3 +22,14 @@ Record each decision with date and reason.
 | 2026-12-14 | Stage 1 output: Markdown file in `output/` (not in git) | Simple to read and copy; generated content is not source |
 | 2026-12-14 | Config split: `company.md` facts, `brand.md` voice/style, `faq.md` reply answers, `calendar.md` dates/rhythm | Each fact in one place; voice moved out of `company.md` |
 | 2026-12-14 | Reply drafts may only use facts from `faq.md`; everything else goes to a human | No invented answers to customers |
+| 2026-12-14 | The company is **Rivo**, a store management platform for shops in Syria. Replaces "software solutions service provider" | Confirmed by developer |
+| 2026-12-14 | Content only in Levantine Arabic, no emojis, no hashtags. Replaces "German and English" | Rivo brand rules |
+| 2026-12-14 | One caption and one visual for Facebook and Instagram | Matches the posts already made; all channels are managed at once |
+| 2026-12-14 | Publish through Metricool in stages 3–4; no own Meta app and no web app for now | Rivo's Facebook and Instagram are already connected there |
+| 2026-12-14 | Get everything ready first, then start posting | Developer choice |
+| 2026-12-14 | The calendar holds an ordered topic list; dates and weekdays are calculated from the start date | The start date is open, and the old schedule had wrong weekdays |
+| 2026-12-14 | 5 posts a week: Sat, Sun, Mon, Wed, Thu; Friday rest (proposal, adjust in `config/calendar.md`) | 20 posts in 4 weeks, the assumed limit of the free Metricool plan |
+| 2026-12-14 | The project is in a git repository. Replaces "No git repository for now" | Repository exists |
+| 2026-12-14 | Small local web app to see and approve posts, plain Node.js, data in `data/posts.json`. Replaces "no web app for now" | Developer wants to see everything in one place; no new dependency, database or hosting needed |
+| 2026-12-14 | Phone number in posts without spaces | With spaces it appears in reverse order inside Arabic text |
+| 2026-12-14 | Posts are stored in PostgreSQL (Docker, this computer only), with the `postgres` package. Replaces `data/posts.json` | Requested and approved by developer |

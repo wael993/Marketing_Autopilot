@@ -7,12 +7,15 @@
     "node": ">=23.6"
   },
   "scripts": {
+    "ui": "docker compose up -d --wait && node --env-file=.env.db src/server.ts",
+    "backup": "docker compose exec -T db pg_dump -U marketing -f /tmp/backup.sql marketing && docker compose cp db:/tmp/backup.sql output/backup.sql",
     "generate": "node --env-file-if-exists=.env src/generate.ts",
-    "test": "node --test",
+    "test": "node --env-file-if-exists=.env.db --test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0"
+    "@anthropic-ai/sdk": "^1.20.0",
+    "postgres": "^4.3.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
