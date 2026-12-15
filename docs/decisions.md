@@ -35,3 +35,11 @@ Record each decision with date and reason.
 | 2026-12-14 | Posts are stored in PostgreSQL (Docker, this computer only), with the `postgres` package. Replaces `data/posts.json` | Requested and approved by developer |
 | 2026-12-14 | Claude schedules approved posts in Meta Business Suite through the browser, after asking for the date or using the one in the app. Replaces "Publish through Metricool" for now | Developer wants Claude to publish; Metricool needs public links for local files, and its data can be old |
 | 2026-12-14 | The app is the only schedule: 25 posts and 24 story days with their dates were moved from the Excel file, which is no longer used. Posts up to 7 times a week; replaces "5 posts a week" for the first 4 weeks | Developer wants one place to work in |
+| 2026-12-15 | No paid server and no Meta API for now; approved posts are scheduled in batches in Meta Business Suite through the browser | Nothing earned yet; no new costs |
+| 2026-12-15 | The work is done by a company of AI employees (Claude Code subagents on Wael's subscription) with a GM, a task engine and a learning system. Replaces stages 2 and 3 as written | Wael's design, communication.md message (3) |
+| 2026-12-15 | The learning rules are enforced in code (`src/company.ts`): a step is blocked until the employee confirms each new or changed lesson in its own words; submitting is refused otherwise | Prompts alone can be skipped |
+| 2026-12-15 | Lessons: employee lessons run without Wael; company lessons and standards need his approval. A lesson is verified after it was applied and 3 passed steps in a row without the mistake; if the mistake comes back, it starts again | Wael's answers in communication.md |
+| 2026-12-15 | One command line for the engine, `npm run -s task -- <command>`, used by agents and humans; each call is one transaction | One place for the rules; no new dependency |
+| 2026-12-15 | `task:ack` takes the step too (`ack <step> <lesson> "<text>"`) | The step says which employee confirms and what "the current step" is |
+| 2026-12-15 | Task status `in_review` dropped: review happens per step | Simpler; the steps already show it |
+| 2026-12-15 | First-pass rate = share of finished tasks with the employee that Wael approved without changes | Matches "Wael approved without changes" in the design |

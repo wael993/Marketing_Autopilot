@@ -51,15 +51,53 @@ textarea { resize: vertical; line-height: 1.8; }
 .old { grid-column: 1 / -1; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
 .old p { margin: 0; } .old a { color: var(--teal); } .warn { font-weight: 600; }
 .empty { grid-column: 1 / -1; padding: 40px 0; text-align: center; }
+#views { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#views button { border-color: #fff; background: transparent; color: #fff; }
+#views button:hover { background: var(--deep); }
+#views button[aria-current=page] { background: #fff; color: var(--teal); }
+.panel { display: grid; gap: 10px; align-content: start; margin-bottom: 16px; padding: 16px 20px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.panel h2, .panel h3 { margin: 0; font-size: 18px; font-weight: 600; } .panel p { margin: 0; }
+.steps { margin: 0; padding-inline-start: 22px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; } th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: start; }
+td { font-variant-numeric: tabular-nums; } th { font-weight: 600; }
+input[type=text] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; border-radius: 8px; background: #fff; font-weight: 400; min-height: 44px; }
 [hidden] { display: none !important; }
 @media (max-width: 720px) { .body { grid-template-columns: minmax(0, 1fr); padding: 16px; } #list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .info { padding: 8px 10px 12px; } }
 </style>
 </head>
 <body>
-<header><h1>تسويق ريڤو</h1><p id="next"></p></header>
+<header><h1>تسويق ريڤو</h1><p id="next"></p>
+  <nav id="views" aria-label="الأقسام">
+    <button data-view="posts" aria-current="page">المنشورات</button><button data-view="tasks">المهام</button>
+    <button data-view="lessons">دروس الشركة</button><button data-view="performance">أداء الموظفين</button>
+  </nav>
+</header>
 <main>
-  <nav id="filters" aria-label="تصفية المنشورات"></nav>
-  <section id="list" aria-live="polite"><p class="empty">عم يحمّل…</p></section>
+  <div id="v-posts">
+    <nav id="filters" aria-label="تصفية المنشورات"></nav>
+    <section id="list" aria-live="polite"><p class="empty">عم يحمّل…</p></section>
+  </div>
+  <div id="v-tasks" hidden>
+    <form id="newTask" class="panel">
+      <h2>مهمة جديدة</h2>
+      <label>شو المهمة<input type="text" id="tTitle" required maxlength="200"></label>
+      <label>الشرح<textarea id="tBrief" rows="3" maxlength="5000"></textarea></label>
+      <label>النتيجة المتوقعة<textarea id="tExpected" rows="2" maxlength="5000"></textarea></label>
+      <label>لأي تاريخ<input type="date" id="tDue"></label>
+      <div class="actions"><button class="main">أنشئ المهمة</button></div>
+      <p id="tMsg" class="msg" role="status"></p>
+    </form>
+    <section id="tasks" aria-live="polite"></section>
+  </div>
+  <div id="v-lessons" hidden>
+    <p>دروس الشركة بتنطبق على كل الموظفين، بس بعد موافقتك. دروس كل موظف لحالو بتمشي بدون موافقتك.</p>
+    <section id="lessons"></section>
+  </div>
+  <div id="v-performance" hidden>
+    <div class="scroll"><table id="perf"></table></div>
+    <p class="soft">«من أول مرة»: المهام اللي وافقت عليها بدون ما تطلب تعديل. «تكررت»: أخطاء رجعت رغم إنو في درس عنها، وهي أهم رقم.</p>
+  </div>
 </main>
 <dialog id="detail" aria-labelledby="title">
   <div class="top"><div><h2 id="title"></h2><span id="when" class="soft"></span> <span id="badge" class="badge"></span></div><button id="close">إغلاق</button></div>
@@ -229,9 +267,121 @@ async function load() {
   state = await res.json();
   render();
 }
+const TASK_STATUS = { new: "جديدة", planned: "انعملت خطتها", in_progress: "عم تنشغل", awaiting_ceo: "بانتظار موافقتك", done: "خلصت", cancelled: "ملغاة" };
+const STEP_STATUS = { waiting: "بالانتظار", blocked: "موقوفة لحتى يأكد الدروس", started: "عم تنشغل", submitted: "عند المراجع", passed: "نجحت", failed: "رجعت للتعديل" };
+const PERF = [["name", "الموظف"], ["steps_passed", "خطوات نجحت"], ["first_pass_pct", "من أول مرة", "%"], ["rounds_per_step", "جولات لكل خطوة"],
+  ["fails_per_step", "رفض المراجع لكل خطوة"], ["repeated_mistakes", "أخطاء تكررت"], ["lessons_verified", "دروس ثابتة"], ["lessons_open", "دروس مفتوحة"], ["minutes_per_step", "دقائق لكل خطوة"]];
+let company = null;
+let view = "posts";
+const parts = (...children) => children.filter((child) => child !== "" && child !== null && child !== undefined && child !== false && child !== 0);
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : undefined);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+function showView(name) {
+  view = name;
+  for (const b of $("views").querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.view === name ? "page" : "false");
+  for (const key of ["posts", "tasks", "lessons", "performance"]) $("v-" + key).hidden = key !== name;
+  if (name !== "posts") loadCompany();
+}
+$("views").onclick = (event) => { const b = event.target.closest("button"); if (b) showView(b.dataset.view); };
+
+async function loadCompany() {
+  try {
+    company = await api("/api/company");
+    renderCompany();
+  } catch (error) {
+    $("tasks").replaceChildren(el("p", { className: "empty" }, "ما قدرنا نحمّل. " + error.message));
+  }
+}
+
+/** A button that sends a decision and shows the answer or the error in the card. */
+function decision(name, path, body, msg, main = false) {
+  return el("button", { className: main ? "main" : "", onclick: async () => {
+    msg.textContent = "";
+    try {
+      const data = body();
+      if (!data) return;
+      company = await api(path, data);
+      renderCompany();
+    } catch (error) { msg.textContent = error.message; }
+  } }, name);
+}
+
+function taskCard(t, names) {
+  const msg = el("p", { className: "msg", role: "status" });
+  const note = el("textarea", { rows: 2, placeholder: "شو بدك يتعدّل؟", maxLength: 5000 });
+  const path = "/api/tasks/" + t.id;
+  const actions = [];
+  if (t.status === "awaiting_ceo") {
+    actions.push(decision("موافق", path, () => ({ decision: "approve" }), msg, true), decision("بدو تعديل", path, () => ({ decision: "changes", note: note.value }), msg));
+  }
+  if (t.status !== "done" && t.status !== "cancelled") actions.push(decision("ألغِ المهمة", path, () => confirm("تلغي هالمهمة؟") && { decision: "cancel" }, msg));
+  return el("article", { className: "panel" }, ...parts(
+    el("h3", {}, t.title),
+    el("p", {}, el("span", { className: "badge" + (t.status === "awaiting_ceo" ? " review" : "") }, TASK_STATUS[t.status]),
+      el("span", { className: "soft" }, ` المهمة ${t.id}${t.due ? "، لـ " + day(t.due) : ""}${t.ceoRounds ? `، طلبت تعديل ${t.ceoRounds} مرة` : ""}`)),
+    t.brief && el("p", {}, t.brief),
+    t.expectedResult && el("p", { className: "soft" }, "النتيجة المتوقعة: " + t.expectedResult),
+    t.steps.length ? el("ol", { className: "steps" }, ...t.steps.map((s) =>
+      el("li", {}, el("b", {}, names[s.employeeId]), el("span", { className: "soft" }, ` (${STEP_STATUS[s.status]}${s.rounds > 1 ? `، ${s.rounds} جولات` : ""})`),
+        el("details", {}, el("summary", {}, "التعليمات"), el("pre", { className: "script", dir: "auto" }, s.instruction)),
+        ...parts(s.output && el("details", { open: t.status === "awaiting_ceo" }, el("summary", {}, "الشغل"), el("pre", { className: "script", dir: "auto" }, s.output))))))
+      : el("p", { className: "soft" }, "لسّا ما في خطة. Claude بيشغّل المدير العام ليخطط."),
+    t.ceoNote && t.status !== "done" && el("p", {}, "تعديلك الأخير: " + t.ceoNote),
+    t.report && el("details", { open: t.status === "awaiting_ceo" }, el("summary", {}, "تقرير المدير العام"), el("pre", { className: "script" }, t.report)),
+    t.retros.length && el("details", {}, el("summary", {}, "الاجتماع الختامي"), ...t.retros.map((r) =>
+      el("p", {}, el("b", {}, names[r.employeeId] + ": "), `صعب: ${r.hard}. غلط: ${r.wrong}. اقتراح: ${r.suggest}`))),
+    t.status === "awaiting_ceo" && el("label", {}, "ملاحظاتك", note),
+    actions.length && el("div", { className: "actions" }, ...actions),
+    msg,
+  ));
+}
+
+function lessonCard(l) {
+  const msg = el("p", { className: "msg", role: "status" });
+  const path = "/api/lessons/" + l.id;
+  return el("article", { className: "panel" }, ...parts(
+    el("h3", {}, l.title),
+    el("p", {}, el("span", { className: "badge" + (l.status === "proposed" ? " review" : "") }, l.status === "proposed" ? "بانتظار موافقتك" : "معتمد"),
+      el("span", { className: "soft" }, ` النسخة ${l.version}`)),
+    l.doText && el("p", {}, "اعمل: " + l.doText),
+    l.dontText && el("p", {}, "لا تعمل: " + l.dontText),
+    el("p", { className: "soft" }, "ليش: " + l.why),
+    l.status === "proposed" && el("div", { className: "actions" },
+      decision("وافق", path, () => ({ decision: "approve" }), msg, true), decision("ارفض", path, () => ({ decision: "reject" }), msg)),
+    msg,
+  ));
+}
+
+function renderCompany() {
+  const names = Object.fromEntries(company.employees.map((e) => [e.id, e.name]));
+  $("tasks").replaceChildren(...(company.tasks.length ? company.tasks.map((t) => taskCard(t, names)) : [el("p", { className: "empty" }, "ما في مهام لسّا.")]));
+  $("lessons").replaceChildren(...(company.lessons.length ? company.lessons.map(lessonCard) : [el("p", { className: "empty" }, "ما في دروس للشركة لسّا.")]));
+  $("perf").replaceChildren(
+    el("thead", {}, el("tr", {}, ...PERF.map(([, name]) => el("th", { scope: "col" }, name)))),
+    el("tbody", {}, ...company.performance.map((row) => el("tr", {}, ...PERF.map(([key, , unit], i) =>
+      el(i ? "td" : "th", i ? {} : { scope: "row" }, row[key] === null ? "–" : String(row[key]) + (unit ?? "")))))));
+}
+
+$("newTask").onsubmit = async (event) => {
+  event.preventDefault();
+  $("tMsg").textContent = "";
+  try {
+    const { id } = await api("/api/tasks", { title: $("tTitle").value, brief: $("tBrief").value, expected: $("tExpected").value, due: $("tDue").value });
+    $("newTask").reset();
+    $("tMsg").textContent = `انعملت المهمة ${id}. قول لـ Claude يشغّل المدير العام عليها.`;
+    await loadCompany();
+  } catch (error) { $("tMsg").textContent = error.message; }
+};
+
 load().then(openFromHash).catch((error) => { $("list").replaceChildren(el("p", { className: "empty" }, "ما قدرنا نحمّل المنشورات. " + error.message)); });
 // Pick up changes made outside the page (e.g. by Claude) when coming back to it.
-addEventListener("focus", () => { if (!current) load().catch(() => {}); });
+addEventListener("focus", () => { if (view !== "posts") loadCompany(); else if (!current) load().catch(() => {}); });
 </script>
 </body>
 </html>

@@ -5,7 +5,7 @@ export function connect(): postgres.Sql {
   if (!process.env.POSTGRES_PASSWORD) throw new Error("POSTGRES_PASSWORD is missing. Put it in .env.db (see README.md).");
   return postgres({
     host: "127.0.0.1",
-    port: 5434,
+    port: 5435,
     database: "marketing",
     username: "marketing",
     password: process.env.POSTGRES_PASSWORD,

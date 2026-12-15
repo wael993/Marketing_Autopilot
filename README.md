@@ -26,8 +26,9 @@ Each stage must work on its own before the next one starts.
 | [backlog/](backlog/) | Tasks per stage, one file per stage |
 | [docs/](docs/) | Principles, decisions, open questions, [Meta setup](docs/meta-setup.md) |
 | [config/](config/) | Inputs: [company.md](config/company.md) (facts), [brand.md](config/brand.md) (voice), [faq.md](config/faq.md) (answers for replies), [calendar.md](config/calendar.md) (topics, rhythm) |
-| [db/](db/) | [schema.sql](db/schema.sql): database tables. `posts`: the schedule, every planned post and story day with its date, text, file and status. `old_posts`: older Facebook posts, copied from Metricool |
+| [db/](db/) | [schema.sql](db/schema.sql): database tables. `posts`: the schedule, every planned post and story day with its date, text, file and status. `old_posts`: older Facebook posts, copied from Metricool. The company tables: employees, tasks and their steps, mistakes, lessons and their progress, retros, and the `performance` view |
 | [src/](src/) | Code |
+| [.claude/agents/](.claude/agents/) | The AI employees, one file each (so far: the general manager `gm`) |
 | `output/` | Generated posts (not in git) |
 
 Designs, videos and the brand guidelines live outside this repo, in the `marketing` folder next to it.
@@ -71,4 +72,11 @@ npm run generate                  # 4 weeks of posts from today, saved in output
 npm run generate -- 2027-01-04    # the same, from a chosen start date
 npm test                          # unit tests, and a database test (the database must be running)
 npm run typecheck                 # TypeScript check
+npm run -s task                   # the task engine: lists its commands (start, ack, submit, review, ...)
 ```
+
+### The company
+Wael creates a task in the app (tab «المهام»), then asks Claude Code to run the general manager on it.
+The GM saves the steps; each employee starts a step with `npm run -s task -- start <step>` and ends it with `submit`.
+A step stays blocked until the employee confirms every new or changed lesson in its own words (`ack`); this is checked in code ([src/company.ts](src/company.ts)), not in the prompts.
+The app shows the tasks, the company lessons waiting for Wael's approval, and each employee's performance.

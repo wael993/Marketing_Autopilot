@@ -10,6 +10,7 @@
     "ui": "docker compose up -d --wait && node --env-file=.env.db src/server.ts",
     "backup": "docker compose exec -T db pg_dump -U marketing -f /tmp/backup.sql marketing && docker compose cp db:/tmp/backup.sql output/backup.sql",
     "generate": "node --env-file-if-exists=.env src/generate.ts",
+    "task": "node --env-file=.env.db src/task.ts",
     "test": "node --env-file-if-exists=.env.db --test",
     "typecheck": "tsc --noEmit"
   },

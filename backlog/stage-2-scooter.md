@@ -1,5 +1,7 @@
 # Stage 2 – 🛴 Scooter
 
+> Replaced on 2026-12-15 by the company build steps in [company.md](company.md). Open items here move there when their step comes.
+
 **Goal:** The first 4 weeks of posts are complete. Draft replies to a pasted message or comment.
 **Done when:** 4 weeks of posts are ready to schedule, and reply drafts are good.
 
@@ -18,6 +20,7 @@ Topics and what each one still needs are in [config/calendar.md](../config/calen
 - [ ] Finished videos: check the voice licence (3) and redo the voice of "دولار ولا ليرة؟"
 - [ ] "تلات أرقام": the schedule says the profit sentence is wrong, but the user guide now shows net profit after expenses. Re-check before changing the video
 - [ ] Make the missing images, carousels and videos
+- [x] Reel «قرار واضح» added to the app for 2026-12-15 20:00 (status review)
 - [ ] Consent from Ammar and Abd before filming
 
 ## Tasks – reply drafts

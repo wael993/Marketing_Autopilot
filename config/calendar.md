@@ -43,3 +43,4 @@ Use them from top to bottom. "Ready" captions are final in `marketing/posts/week
 | 23 | تجربة عبد (محل مستلزمات دخان) | Reel | ثقة | To write | Needs filming and consent |
 | 24 | جرّب 7 أيام ببلاش (نسخة 2) | Image | عرض | To write | To make |
 | 25 | كنت مفكر البرامج معقدة | Reel | حل واستعراض | To write | To make |
+| 26 | قرار واضح | Reel | توعية | Ready | videos/قرار واضح-مع-الصوت.mp4 |

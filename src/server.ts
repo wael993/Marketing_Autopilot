@@ -1,6 +1,7 @@
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
+import { createTask, decideLesson, decideTask, loadCompany } from "./company.ts";
 import { changePost, connect, loadHistory, loadPosts } from "./db.ts";
 import { listMedia, MEDIA_TYPES, resolveMedia, UserError } from "./posts.ts";
 
@@ -60,11 +61,13 @@ function sendMedia(req: IncomingMessage, res: ServerResponse, relative: string):
 
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   // Only this computer's own page may talk to the server: blocks other websites open in the same browser.
+  const { pathname } = new URL(req.url ?? "/", `http://${HOSTS[0]}`);
   const site = req.headers["sec-fetch-site"];
-  if (!HOSTS.includes(req.headers.host ?? "") || (site && site !== "same-origin" && site !== "none")) {
+  // Opening the page itself in a tab is allowed from anywhere (e.g. the Chrome extension): it holds no data, and loads it same-origin.
+  const openPage = req.method === "GET" && pathname === "/" && req.headers["sec-fetch-dest"] === "document";
+  if (!HOSTS.includes(req.headers.host ?? "") || (site && site !== "same-origin" && site !== "none" && !openPage)) {
     return sendJson(res, 403, { error: "ممنوع." });
   }
-  const { pathname } = new URL(req.url ?? "/", `http://${HOSTS[0]}`);
 
   if (req.method === "GET" && pathname === "/") {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
@@ -77,8 +80,21 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     });
   } else if (req.method === "GET" && pathname.startsWith("/media/")) {
     sendMedia(req, res, decodeURIComponent(pathname.slice("/media/".length)));
-  } else if (req.method === "POST" && pathname.startsWith("/api/posts/")) {
-    if (!req.headers["content-type"]?.startsWith("application/json")) throw new UserError("طلب مو صحيح.");
+  } else if (req.method === "GET" && pathname === "/api/company") {
+    sendJson(res, 200, await loadCompany(sql));
+  } else if (req.method !== "POST") {
+    sendJson(res, 404, { error: "الصفحة مو موجودة." });
+  } else if (!req.headers["content-type"]?.startsWith("application/json")) {
+    throw new UserError("طلب مو صحيح.");
+  } else if (pathname === "/api/tasks") {
+    const body = await readJson(req);
+    sendJson(res, 200, { id: await sql.begin((tx) => createTask(tx, { title: body.title, brief: body.brief, expected: body.expected, due: body.due })) });
+  } else if (/^\/api\/(tasks|lessons)\/\d+$/.test(pathname)) {
+    const body = await readJson(req);
+    const id = Number(pathname.split("/")[3]);
+    await sql.begin((tx) => (pathname.startsWith("/api/tasks/") ? decideTask(tx, id, body.decision, body.note) : decideLesson(tx, id, body.decision)));
+    sendJson(res, 200, await loadCompany(sql));
+  } else if (pathname.startsWith("/api/posts/")) {
     const change = await readJson(req);
     const post = await changePost(sql, pathname.slice("/api/posts/".length), change, listMedia(MARKETING_DIR));
     if (!post) return sendJson(res, 404, { error: "المنشور مو موجود." });
