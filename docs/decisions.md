@@ -33,3 +33,5 @@ Record each decision with date and reason.
 | 2026-12-14 | Small local web app to see and approve posts, plain Node.js, data in `data/posts.json`. Replaces "no web app for now" | Developer wants to see everything in one place; no new dependency, database or hosting needed |
 | 2026-12-14 | Phone number in posts without spaces | With spaces it appears in reverse order inside Arabic text |
 | 2026-12-14 | Posts are stored in PostgreSQL (Docker, this computer only), with the `postgres` package. Replaces `data/posts.json` | Requested and approved by developer |
+| 2026-12-14 | Claude schedules approved posts in Meta Business Suite through the browser, after asking for the date or using the one in the app. Replaces "Publish through Metricool" for now | Developer wants Claude to publish; Metricool needs public links for local files, and its data can be old |
+| 2026-12-14 | The app is the only schedule: 25 posts and 24 story days with their dates were moved from the Excel file, which is no longer used. Posts up to 7 times a week; replaces "5 posts a week" for the first 4 weeks | Developer wants one place to work in |

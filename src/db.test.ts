@@ -14,9 +14,9 @@ test("saves a change in the database, and nothing if it is not allowed", { skip 
         await tx`insert into posts (id, date, time, topic, format, caption) values ('test', '2000-01-31', '00:00', 't', 'image', 'نص')`;
         const read = async () => (await loadPosts(tx)).find((post) => post.id === "test");
 
-        await changePost(tx, "test", { media: "a.png", caption: "نص جديد '؛--" }, ["a.png"]);
+        await changePost(tx, "test", { media: "a.png", caption: "نص جديد '؛--", date: "2000-02-29" }, ["a.png"]);
         const saved = await read();
-        assert.equal(saved?.date, "2000-01-31");
+        assert.equal(saved?.date, "2000-02-29");
         assert.equal(saved?.caption, "نص جديد '؛--");
         assert.equal(saved?.status, "review");
 

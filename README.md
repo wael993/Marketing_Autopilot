@@ -26,7 +26,7 @@ Each stage must work on its own before the next one starts.
 | [backlog/](backlog/) | Tasks per stage, one file per stage |
 | [docs/](docs/) | Principles, decisions, open questions, [Meta setup](docs/meta-setup.md) |
 | [config/](config/) | Inputs: [company.md](config/company.md) (facts), [brand.md](config/brand.md) (voice), [faq.md](config/faq.md) (answers for replies), [calendar.md](config/calendar.md) (topics, rhythm) |
-| [db/](db/) | [schema.sql](db/schema.sql): database tables. `posts`: every planned post with its text, file and status. `old_posts`: older Facebook posts, copied from Metricool |
+| [db/](db/) | [schema.sql](db/schema.sql): database tables. `posts`: the schedule, every planned post and story day with its date, text, file and status. `old_posts`: older Facebook posts, copied from Metricool |
 | [src/](src/) | Code |
 | `output/` | Generated posts (not in git) |
 
@@ -38,7 +38,7 @@ Designs, videos and the brand guidelines live outside this repo, in the `marketi
 - Claude API (Anthropic)
 - PostgreSQL 18 in Docker ([docker-compose.yml](docker-compose.yml)), only reachable from this computer
 - Local web page without a framework ([server.ts](src/server.ts), [ui.html](src/ui.html)); only reachable from this computer
-- Metricool for publishing (from stage 3)
+- Meta Business Suite in the browser for publishing (from stage 3), done by Claude after approval
 - Content in Levantine Arabic
 
 ## Setup

@@ -8,7 +8,7 @@ export interface Post {
   date: string;
   time: string;
   topic: string;
-  format: "image" | "carousel" | "reel";
+  format: "image" | "carousel" | "reel" | "story";
   caption: string;
   /** Design idea or reel script. */
   visual: string;
@@ -43,12 +43,22 @@ export function applyChange(post: Post, change: Record<string, unknown>, mediaFi
   const next = { ...post };
   const locked = post.status === "scheduled" || post.status === "published";
 
-  if ("caption" in change || "media" in change || "todoDone" in change) {
+  if (["caption", "media", "todoDone", "date", "time"].some((field) => field in change)) {
     if (locked) throw new UserError("المنشور مجدول أو منشور. رجّعو للمراجعة قبل ما تعدّلو.");
   }
   if ("caption" in change) {
     next.caption = text(change.caption, CAPTION_LIMIT);
-    if (next.caption === "") throw new UserError("النص فاضي.");
+    if (next.caption === "" && post.caption !== "") throw new UserError("النص فاضي.");
+  }
+  if ("date" in change) {
+    const date = new Date(`${text(change.date, 10)}T00:00:00Z`);
+    // Compared with the input because JavaScript turns 2027-02-30 into 2 March.
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== change.date) throw new UserError("التاريخ مو صحيح.");
+    next.date = change.date;
+  }
+  if ("time" in change) {
+    next.time = text(change.time, 5);
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(next.time)) throw new UserError("الوقت مو صحيح.");
   }
   if ("media" in change) {
     if (typeof change.media !== "string" || !mediaFiles.includes(change.media)) throw new UserError("الملف مو موجود.");
@@ -64,13 +74,14 @@ export function applyChange(post: Post, change: Record<string, unknown>, mediaFi
   // An approval is only valid for exactly what was approved.
   const edited = next.caption !== post.caption || next.media !== post.media || (post.todoDone && !next.todoDone);
   if (edited && post.status === "approved") next.status = "review";
-  if (next.media && post.status === "todo") next.status = "review";
+  const written = next.caption !== "" || next.format === "story";
+  if (next.media && written && post.status === "todo") next.status = "review";
 
   if ("status" in change) {
     const open = next.todo !== "" && !next.todoDone;
     switch (change.status) {
       case "review":
-        next.status = next.media ? "review" : "todo";
+        next.status = next.media && written ? "review" : "todo";
         break;
       case "changes":
         if (next.note === "") throw new UserError("اكتب شو بدك يتعدّل.");
@@ -78,6 +89,7 @@ export function applyChange(post: Post, change: Record<string, unknown>, mediaFi
         break;
       case "approved":
         if (!next.media) throw new UserError("ما في صورة أو فيديو لسّا.");
+        if (!written) throw new UserError("النص لسّا ما انكتب.");
         if (open) throw new UserError("في شي ناقص قبل النشر. حلّو وعلّم عليه، وبعدين وافق.");
         next.status = "approved";
         break;

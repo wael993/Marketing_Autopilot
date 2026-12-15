@@ -33,7 +33,7 @@ export async function changePost(
     if (!post) return null;
     const next = applyChange(post, change, mediaFiles);
     await tx`
-      update posts set caption = ${next.caption}, media = ${next.media}, todo_done = ${next.todoDone},
+      update posts set date = ${next.date}, time = ${next.time}, caption = ${next.caption}, media = ${next.media}, todo_done = ${next.todoDone},
         status = ${next.status}, note = ${next.note}, link = ${next.link}, updated_at = now()
       where id = ${id}`;
     return next;

@@ -33,6 +33,24 @@ test("editing an approved post cancels the approval", () => {
   assert.equal(applyChange({ ...approved, todo: "fix", todoDone: true }, { todoDone: false }, files).status, "review");
 });
 
+test("moving a post keeps its approval; wrong dates and times are rejected", () => {
+  const moved = applyChange({ ...post, status: "approved" }, { date: "2026-12-24", time: "20:30" }, files);
+  assert.deepEqual([moved.date, moved.time, moved.status], ["2026-12-24", "20:30", "approved"]);
+  for (const change of [{ date: "2027-02-30" }, { date: "" }, { date: 5 }, { time: "24:00" }, { time: "8:00" }]) {
+    assert.throws(() => applyChange(post, change, files), JSON.stringify(change));
+  }
+  assert.throws(() => applyChange({ ...post, status: "scheduled" }, { date: "2026-12-24" }, files));
+});
+
+test("a post without text is not ready; a story needs no text", () => {
+  const empty: Post = { ...post, caption: "", media: null, status: "todo" };
+  const withMedia = applyChange(empty, { caption: "", media: "posts/a.png" }, files);
+  assert.equal(withMedia.status, "todo");
+  assert.throws(() => applyChange(withMedia, { status: "approved" }, files));
+  assert.equal(applyChange(withMedia, { caption: "c" }, files).status, "review");
+  assert.equal(applyChange({ ...empty, format: "story" }, { media: "posts/a.png" }, files).status, "review");
+});
+
 test("a scheduled post cannot be edited", () => {
   assert.throws(() => applyChange({ ...post, status: "scheduled" }, { caption: "new" }, files));
 });

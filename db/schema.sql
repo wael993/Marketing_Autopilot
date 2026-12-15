@@ -4,8 +4,8 @@ create table posts (
   date date not null,
   time text not null check (time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'), -- Syria time
   topic text not null,
-  format text not null check (format in ('image', 'carousel', 'reel')),
-  caption text not null check (caption <> ''),
+  format text not null check (format in ('image', 'carousel', 'reel', 'story')),
+  caption text not null default '',
   visual text not null default '',
   media text,
   todo text not null default '',
@@ -15,7 +15,7 @@ create table posts (
   note text not null default '',
   link text not null default '',
   updated_at timestamptz not null default now(),
-  check (media is not null or status in ('todo', 'changes'))
+  check ((media is not null and (caption <> '' or format = 'story')) or status in ('todo', 'changes'))
 );
 
 -- Posts that were on the Facebook page before this app.

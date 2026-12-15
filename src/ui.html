@@ -40,11 +40,12 @@ dialog::backdrop { background: rgb(17 17 17 / .6); }
 .body > div { display: grid; gap: 14px; align-content: start; }
 .body img, .body video { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: var(--paper); border-radius: 8px; }
 label { display: grid; gap: 4px; font-weight: 600; }
-textarea, select, input[type=url] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; border-radius: 8px; background: #fff; font-weight: 400; min-height: 44px; }
+textarea, select, input[type=url], input[type=date], input[type=time] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; border-radius: 8px; background: #fff; font-weight: 400; min-height: 44px; }
 textarea { resize: vertical; line-height: 1.8; }
 .script { margin: 0; padding: 12px 14px; background: var(--paper); border-radius: 8px; white-space: pre-wrap; font: inherit; }
 .need { padding: 12px 14px; border: 2px solid var(--teal); border-radius: 8px; } .need p { margin: 0 0 6px; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; } .check input { width: 22px; height: 22px; accent-color: var(--teal); }
+.when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .msg { min-height: 1.7em; margin: 0; font-weight: 600; }
 .old { grid-column: 1 / -1; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
@@ -68,12 +69,13 @@ textarea { resize: vertical; line-height: 1.8; }
       <label>الصورة أو الفيديو<select id="media"></select></label>
     </div>
     <div>
+      <div class="when"><label>التاريخ<input type="date" id="date" required></label><label>الوقت (سوريا)<input type="time" id="time" required></label></div>
       <label>النص<textarea id="caption" rows="11" maxlength="2200"></textarea></label>
-      <div class="actions"><button id="save">احفظ النص</button><button id="copy">انسخ النص</button></div>
+      <div class="actions"><button id="save">احفظ</button><button id="copy">انسخ النص</button></div>
       <div id="need" class="need"><p><b>ناقص قبل النشر:</b> <span id="todo"></span></p><label class="check"><input type="checkbox" id="done">انحلّت</label></div>
       <details id="scriptBox"><summary>السكريبت أو فكرة التصميم</summary><pre id="script" class="script"></pre></details>
       <label>ملاحظاتك<textarea id="note" rows="2" placeholder="شو بدك يتعدّل؟"></textarea></label>
-      <label id="linkBox">رابط المنشور (اختياري)<input type="url" id="link" dir="ltr" placeholder="https://"></label>
+      <label id="linkBox">رابط المنشور<input type="url" id="link" dir="ltr" readonly></label>
       <p id="msg" class="msg" role="status"></p>
       <div class="actions" id="actions"></div>
     </div>
@@ -82,10 +84,11 @@ textarea { resize: vertical; line-height: 1.8; }
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const STATUS = { todo: "بدو شغل", review: "بانتظار موافقتك", changes: "بدو تعديل", approved: "موافق عليه", scheduled: "مجدول", published: "منشور" };
-const FORMAT = { image: "صورة", carousel: "كاروسيل", reel: "فيديو" };
+const FORMAT = { image: "صورة", carousel: "كاروسيل", reel: "فيديو", story: "قصص" };
 const FILTERS = [
   ["all", "الكل", () => true],
   ["videos", "فيديوهات جاهزة", (p) => p.format === "reel" && p.media],
+  ["story", "قصص", (p) => p.format === "story"],
   ...Object.entries(STATUS).map(([key, name]) => [key, name, (p) => p.status === key]),
 ];
 let state = { posts: [], history: null, media: [] };
@@ -155,6 +158,8 @@ function open(post) {
   $("media").value = post.media ?? "";
   $("caption").value = post.caption;
   $("note").value = post.note;
+  $("date").value = post.date;
+  $("time").value = post.time;
   $("link").value = post.link;
   $("todo").textContent = post.todo;
   $("done").checked = post.todoDone;
@@ -162,24 +167,23 @@ function open(post) {
   $("script").textContent = post.visual;
   $("scriptBox").hidden = post.visual === "";
   $("scriptBox").open = !post.media;
-  for (const id of ["media", "caption", "save", "done"]) $(id).disabled = locked;
-  $("linkBox").hidden = post.status !== "scheduled" && post.status !== "approved" && post.status !== "published";
+  for (const id of ["media", "caption", "date", "time", "save", "done"]) $(id).disabled = locked;
+  $("linkBox").hidden = post.link === "";
 
   const approve = button("موافقة", () => ({ ...texts(), status: "approved" }), true);
   approve.disabled = blocked;
   const changes = button("بدو تعديل", () => ({ ...texts(), status: "changes" }));
   const back = button("رجّعو للمراجعة", () => ({ status: "review" }));
-  const published = button("انتشر", () => ({ link: $("link").value, status: "published" }));
   $("actions").replaceChildren(...{
     todo: [changes], review: [approve, changes], changes: [approve, back],
-    approved: [button("انجدول بـ Metricool", () => ({ status: "scheduled" }), true), published, back],
-    scheduled: [published, back], published: [back],
+    approved: [el("span", { className: "soft" }, "وافقت عليه. Claude بيجدولو وبينشرو."), back],
+    scheduled: [back], published: [back],
   }[post.status]);
   if (!$("detail").open) $("detail").showModal();
 }
 
-const texts = () => ({ caption: $("caption").value, note: $("note").value });
-const unsaved = () => current && ($("caption").value !== current.caption || $("note").value !== current.note);
+const texts = () => ({ caption: $("caption").value, note: $("note").value, date: $("date").value, time: $("time").value });
+const unsaved = () => current && Object.entries(texts()).some(([field, value]) => value !== current[field]);
 
 async function save(change) {
   $("msg").textContent = "";
@@ -187,7 +191,7 @@ async function save(change) {
     const res = await fetch("/api/posts/" + current.id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(change) });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error);
-    state.posts = state.posts.map((p) => (p.id === body.id ? body : p));
+    state.posts = state.posts.map((p) => (p.id === body.id ? body : p)).sort((a, b) => (a.date + a.time + a.id < b.date + b.time + b.id ? -1 : 1));
     render();
     open(body);
     $("msg").textContent = "انحفظ.";
