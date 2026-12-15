@@ -131,5 +131,6 @@ export function listMedia(root: string): string[] {
     )
     .filter((file) => path.extname(file).toLowerCase() in MEDIA_TYPES)
     .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => !file.includes("/whatsapp/")) // copies made for WhatsApp, never a post's own file
     .sort();
 }

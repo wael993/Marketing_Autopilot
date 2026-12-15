@@ -217,3 +217,11 @@ create table settings (
   value jsonb not null,
   updated_at timestamptz not null default now()
 );
+
+-- ===== WhatsApp Status: posted by hand by Wael, the same posts as Facebook and Instagram of that day =====
+
+-- A day Wael marked as posted on WhatsApp («نزّلتها»). No row: not posted yet.
+create table whatsapp_days (
+  date date primary key,
+  posted_at timestamptz not null default now()
+);

@@ -5,6 +5,7 @@ import { prepareBatch, readCredits, saveSettings, syriaToday } from "./batch.ts"
 import { createTask, decideLesson, decideStandard, decideTask, loadCompany } from "./company.ts";
 import { changePost, connect, loadHistory, loadPosts } from "./db.ts";
 import { listMedia, MEDIA_TYPES, resolveMedia, UserError } from "./posts.ts";
+import { exportDay, loadWhatsapp, markPosted } from "./whatsapp.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const PORT = Number(process.env.PORT ?? 4400);
@@ -92,6 +93,8 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     sendJson(res, 200, await loadCompany(sql));
   } else if (req.method === "GET" && pathname === "/api/settings") {
     sendJson(res, 200, await batchPreview());
+  } else if (req.method === "GET" && pathname === "/api/whatsapp") {
+    sendJson(res, 200, await loadWhatsapp(sql, syriaToday()));
   } else if (req.method !== "POST") {
     sendJson(res, 404, { error: "الصفحة مو موجودة." });
   } else if (!req.headers["content-type"]?.startsWith("application/json")) {
@@ -108,6 +111,13 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     const credits = await readCredits(ENV_FILE);
     const result = await sql.begin((tx) => prepareBatch(tx, { today: syriaToday(), credits, create: true, force: body.force === true }));
     sendJson(res, "warning" in result ? 409 : 200, result);
+  } else if (/^\/api\/whatsapp\/[\d-]+$/.test(pathname)) {
+    const body = await readJson(req);
+    const date = pathname.split("/")[3];
+    if (body.action === "files") return sendJson(res, 200, await exportDay(sql, date, MARKETING_DIR, listMedia(MARKETING_DIR)));
+    if (body.action !== "posted" && body.action !== "unposted") throw new UserError("طلب مو صحيح.");
+    await markPosted(sql, date, body.action === "posted");
+    sendJson(res, 200, await loadWhatsapp(sql, syriaToday()));
   } else if (/^\/api\/standards\/\d+$/.test(pathname)) {
     const body = await readJson(req);
     await sql.begin((tx) => decideStandard(tx, Number(pathname.split("/")[3]), body.decision));

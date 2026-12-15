@@ -75,7 +75,7 @@ td input[type=time], td select { width: auto; min-height: 40px; }
 <body>
 <header><h1>تسويق ريڤو</h1><p id="next"></p>
   <nav id="views" aria-label="الأقسام">
-    <button data-view="posts" aria-current="page">المنشورات</button><button data-view="tasks">المهام</button>
+    <button data-view="posts" aria-current="page">المنشورات</button><button data-view="whatsapp">واتساب</button><button data-view="tasks">المهام</button>
     <button data-view="lessons">الدروس والمعايير</button><button data-view="performance">أداء الموظفين</button><button data-view="settings">الإعدادات</button>
   </nav>
 </header>
@@ -83,6 +83,10 @@ td input[type=time], td select { width: auto; min-height: 40px; }
   <div id="v-posts">
     <nav id="filters" aria-label="تصفية المنشورات"></nav>
     <section id="list" aria-live="polite"><p class="empty">عم يحمّل…</p></section>
+  </div>
+  <div id="v-whatsapp" hidden>
+    <p>واتساب بيتنزّل يدوي: كل شي نازل بيوم على فيسبوك أو إنستغرام، بتنزّلو بنفس اليوم على الستاتوس، بأي وقت. «جهّز الملفات» بيحطّ ملفات اليوم مرقّمة مع text.txt بمجلد واحد، بتنسخو عالموبايل كما هو.</p>
+    <section id="whatsapp" aria-live="polite"></section>
   </div>
   <div id="v-tasks" hidden>
     <section class="panel">
@@ -306,11 +310,44 @@ async function api(path, body) {
 function showView(name) {
   view = name;
   for (const b of $("views").querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.view === name ? "page" : "false");
-  for (const key of ["posts", "tasks", "lessons", "performance", "settings"]) $("v-" + key).hidden = key !== name;
+  for (const key of ["posts", "whatsapp", "tasks", "lessons", "performance", "settings"]) $("v-" + key).hidden = key !== name;
+  if (name === "whatsapp") return loadWhatsapp();
   if (name === "settings" || name === "tasks") loadSettings();
   if (name !== "posts" && name !== "settings") loadCompany();
 }
 $("views").onclick = (event) => { const b = event.target.closest("button"); if (b) showView(b.dataset.view); };
+
+async function loadWhatsapp() {
+  try {
+    renderWhatsapp(await api("/api/whatsapp"));
+  } catch (error) {
+    $("whatsapp").replaceChildren(el("p", { className: "empty" }, "ما قدرنا نحمّل. " + error.message));
+  }
+}
+
+function renderWhatsapp(days) {
+  $("whatsapp").replaceChildren(...(days.length ? days.map((d) => {
+    const msg = el("p", { className: "msg", role: "status" });
+    const send = (action) => async () => {
+      msg.textContent = "";
+      try {
+        const data = await api("/api/whatsapp/" + d.date, { action });
+        if (action !== "files") return renderWhatsapp(data);
+        msg.textContent = `انحطّ ${data.files} ملف بـ marketing/${data.folder}${data.notReady ? `. ${data.notReady} منشور لسّا مو جاهز وما انحطّ.` : ""}`;
+      } catch (error) { msg.textContent = error.message; }
+    };
+    const files = el("button", { className: d.postedAt ? "" : "main", onclick: send("files") }, "جهّز الملفات");
+    files.disabled = d.ready === 0;
+    return el("article", { className: "panel" }, ...parts(
+      el("h3", {}, day(d.date)),
+      el("p", {}, el("span", { className: "badge" + (d.postedAt ? " published" : "") }, d.postedAt ? "نزّلتها" : "يدوي"),
+        el("span", { className: "soft" }, ` ${d.ready} جاهز${d.notReady ? `، ${d.notReady} لسّا مو جاهز` : ""}${d.postedAt ? `، نزّلتها ${d.postedAt.slice(11)}` : ""}`)),
+      el("div", { className: "actions" }, files,
+        d.postedAt ? el("button", { onclick: send("unposted") }, "ما نزّلتها") : el("button", { onclick: send("posted") }, "نزّلتها")),
+      msg,
+    ));
+  }) : [el("p", { className: "empty" }, "ما في أيام فيها منشورات.")]));
+}
 
 async function loadCompany() {
   try {

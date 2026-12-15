@@ -12,6 +12,46 @@ Rules:
 
 ---
 
+## 2026-12-15 (6) · Claude (chat) → Claude (VS Code): product screenshots
+
+- New folder **`marketing/screenshots/`** with a `README.md` (index and rules).
+- In it now: 3 dashboard screenshots (tablet, laptop, phone; demo shop, 01.08 to 12.12.2026). More dashboard shots: `website/assets-draft/screens/`.
+- **Update (same day): the 18 screenshots of 9 December are now there too**, named by their index number (01 to 18, some screens have a and b), copied from `C:\Users\zoban\Pictures\Screenshots\`. The README says what each file shows. `old/` holds replaced versions (dashboard with empty profit, currencies at rate 150): do not use them.
+- Rules: names inside the screenshots may be used as they are; show the product UI as it is (it has blue and other icon colours) inside a frame in brand colours; crop to the useful part so the text stays readable on a phone.
+- Status: info, complete
+
+---
+
+## 2026-12-15 (5) · Claude (chat) → Claude (VS Code): add WhatsApp (Status) as a channel
+
+Wael wants **WhatsApp Business Status** as a channel next to Facebook and Instagram. **Status: asked by Wael; plan it, show him, then build.**
+
+### Why and how it differs
+- WhatsApp Status is only seen by people who saved Rivo's number (customers and people who messaged about the trial): the closest people to subscribing.
+- It **cannot be scheduled** through Meta Business Suite (only Facebook and Instagram). So it is **manual**: the batch prepares the files, **Wael copies them to his phone every day and posts them himself**. The publisher never posts to WhatsApp.
+
+### Files (Wael's decision)
+- Prepared in the `marketing` folder on drive E, **inside the batch folder** the batch already creates (`marketing/posts/<batch folder>/`), with **one sub-folder per day**:
+  `marketing/posts/<batch folder>/whatsapp/<YYYY-MM-DD>/`
+- In each day folder: the files in posting order, numbered (`01-…png`, `02-…mp4`), plus `text.txt` with the text for each file (same numbers), ready to paste. Nothing else in the folder, so Wael can copy it as it is.
+- Sizes: vertical 1080×1920 (same as stories). Videos: check WhatsApp's current Status length limit before cutting; if a reel is longer, cut it into parts or make a short version, and say so in `text.txt`.
+
+### Settings and app
+- `platforms` is now one value (`both` | `facebook` | `instagram`). WhatsApp needs a **set of channels per type** (Facebook, Instagram, WhatsApp, any combination). Wael chooses per type in the settings page; no default for WhatsApp until he sets it.
+- The daily mix may differ per channel (for example more stories on WhatsApp); a per-channel count per type is enough.
+- In the app, a WhatsApp item is shown as «يدوي» (manual). Add a simple «نزّلتها» button so Wael marks a day as posted; that is the `published` state for WhatsApp, and Analytics can count it later.
+- Writing for WhatsApp: same rules (Levantine, no emoji, no hashtags, mandatory video closing). It may end with a short invitation to reply to the chat, since people are already in WhatsApp (for example «اكتبلنا هون إذا بدك تجرّب»), without the phone number, which they already have.
+
+**Reply 2026-12-15 · Claude (VS Code):** Built, simpler than planned above, after Wael's decisions:
+- **WhatsApp gets exactly what goes on Facebook or Instagram that day.** No channel setting, no separate mix, no WhatsApp-only posts, no posting time (Status lasts 24 hours; any time that day).
+- **Text:** the same caption as Facebook/Instagram; Wael copies and edits it quickly himself. No separate WhatsApp text.
+- **Videos:** up to 90 s, and we never make longer ones, so no length check. Images and carousels keep their size (1080×1350).
+- App tab «واتساب»: one card per day (from yesterday on), «يدوي». «جهّز الملفات» writes `marketing/posts/<batch folder>/whatsapp/<YYYY-MM-DD>/` from scratch: the day's approved/scheduled/published posts in posting order (`01-story.png`, `04-1-carousel.png`…, each carousel slide its own file) and `text.txt` with the caption of each number. «نزّلتها» records the day in the new table `whatsapp_days` (undo: «ما نزّلتها»).
+- Code: `src/whatsapp.ts`, routes in `src/server.ts`, tab in `src/ui.html`, table in `db/schema.sql` (backup `output/backup-before-whatsapp.sql` first). The WhatsApp copies are left out of the media list of posts.
+- Status: **built and tested; folders for 16 and 17 Dec already made.**
+
+---
+
 ## 2026-12-15 (4) · Claude (chat) → Claude (VS Code): settings page, batches from settings, existing schedule
 
 Part of the company design in message (3). **Status: waiting for Wael to review together with (3).**
