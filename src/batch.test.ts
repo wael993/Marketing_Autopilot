@@ -45,6 +45,7 @@ test("a batch makes empty posts and a task; an employee writes the text, media o
         assert.ok("warning" in warned && !("taskId" in warned), "900 characters do not fit in 500");
         const batch = await prepareBatch(tx, { ...options, force: true });
         assert.ok("taskId" in batch && batch.taskId);
+        assert.match((await tx`select brief from tasks where id = ${batch.taskId}`)[0].brief, new RegExp(`posts ${batch.taskId}\\.`));
         const posts = await tx`select id, date::text as date, time, status from posts where task_id = ${batch.taskId} order by date`;
         assert.deepEqual(posts.map((p) => `${p.id} ${p.time} ${p.status}`), ["2030-01-02-reel 20:00 todo", "2030-01-03-reel 20:00 todo"]);
         const next = await prepareBatch(tx, { ...options, create: false });

@@ -27,16 +27,17 @@ Sources: `website/PRODUCT.md`, the website FAQ and the user guide (`storePlatfor
 ## What Rivo does
 - **Profit:** saves the cost of every item at the moment of sale. The dashboard shows product profit (sales minus cost of goods) and net profit (also minus recorded expenses and paid salaries). Products need a purchase price for this to be right.
 - **Stock:** quantity per warehouse, stock value at cost, stock count, transfers between warehouses, low-stock warnings, barcode labels.
+- **Barcode:** labels and the barcode scanner work on a tablet or laptop only, not on a phone.
 - **Invoices:** sales and purchases, cash, card or on credit, barcode scanner, A4 or 80 mm thermal receipt.
 - **Currencies:** dollar and Syrian pound together. Each invoice keeps the exchange rate of its day. One invoice can be paid in several currencies.
 - **Debts:** an account statement for every customer and supplier: who owes you, whom you owe.
 - **Cash boxes:** daily, safe and online, with a balance per currency.
 - **Excel import:** products, suppliers, prices and units, with error checking before import.
 - **Offline:** selling, invoices and vouchers continue without internet. The device must have been online once before. When the internet is back, changes are sent with one click.
-- **Backup:** data is on Rivo's servers. The owner can also connect Google Drive, Dropbox or OneDrive for an encrypted nightly backup.
+- **Backup:** data is on Rivo's servers. The owner can also connect Google Drive for an encrypted nightly backup. Google Drive is the only backup service active now; do not name Dropbox or OneDrive.
 - **Users:** owner, admin, cashier, employee, each with their own permissions.
 - **Assistant "Rivo":** ask about sales, debts or profit in normal words. Included in every subscription.
-- **Devices:** laptop, tablet and phone in the browser, same data on all, nothing to install.
+- **Devices:** laptop, tablet and phone in the browser, same data on all. It can also be installed with one click and used like a desktop app. Present the install as a feature, never say "nothing to install".
 
 ## What makes us different
 - A small yearly subscription instead of a large one-time price.

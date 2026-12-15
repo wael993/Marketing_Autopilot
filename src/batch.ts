@@ -202,7 +202,7 @@ export async function prepareBatch(sql: ISql, options: { today: string; credits:
   if (overCredits && !options.force) return { ...preview, warning: `الصوت بدو حوالي ${estimate.perBatch} حرف، وباقي ${options.credits.remaining} بس.` };
 
   const lines = plan.days.map((date) => {
-    const items = plan.items.filter((item) => item.date === date);
+    const items = plan.items.filter((item) => item.date === date).sort((a, b) => a.time.localeCompare(b.time));
     return `- ${dayName(date)}: ${items.length ? items.map((i) => `${FORMAT_NAMES[i.format]} ${i.time} (${PLATFORM_NAMES[i.platforms]})`).join("، ") : "ما في شي جديد"}`;
   });
   const parts = FORMATS.filter((f) => plan.items.some((i) => i.format === f)).map((f) => `- ${FORMAT_NAMES[f]}: ${settings.produce[f].join(", ") || "ولا شي"}`);
@@ -211,6 +211,7 @@ export async function prepareBatch(sql: ISql, options: { today: string; credits:
     brief: `المنشورات الجديدة (بتوقيت سوريا):\n${lines.join("\n")}\n\nالشغل المطلوب لكل نوع:\n${parts.join("\n")}\n\nالمنشورات بالتطبيق: npm run -s task -- posts <رقم هالمهمة>. النصوص أول، ووائل بيوافق عليها بالتطبيق، وبعدها بس الصور والفيديوهات.`,
     expected: "كل منشورات الدفعة جاهزة ووائل موافق عليها، لتنجدول.",
   });
+  await sql`update tasks set brief = replace(brief, '<رقم هالمهمة>', ${String(taskId)}) where id = ${taskId}`;
   const ids = new Set((await sql<{ id: string }[]>`select id from posts`).map((row) => row.id));
   for (const item of plan.items) {
     let id = `${item.date}-${item.format}`;
