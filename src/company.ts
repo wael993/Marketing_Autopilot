@@ -408,5 +408,71 @@ export async function loadCompany(sql: ISql) {
       select id, title, do_text as "doText", dont_text as "dontText", why, version, status from lessons
       where scope = 'company' and status <> 'rejected' order by status = 'proposed' desc, id desc`,
     performance: await sql`select * from performance`,
+    standards: await loadStandards(sql, false),
   };
+}
+
+// ---------- Posts made by a step ----------
+
+/** The posts of a batch task, for the employees. */
+export function loadTaskPosts(sql: ISql, taskId: number) {
+  return sql<{ id: string; date: string; time: string; format: string; platforms: string; status: string; topic: string; caption: string; visual: string; media: string | null; note: string }[]>`
+    select id, date::text as date, time, format, platforms, status, topic, caption, visual, media, note
+    from posts where task_id = ${taskId} order by date, time, id`;
+}
+
+/**
+ * An employee writes into a post of its own started step's task. New text goes to Wael for text approval;
+ * media is only accepted after he approved the text (so the voice is made once, from approved words).
+ */
+export async function writePost(
+  sql: ISql,
+  stepId: number,
+  postId: string,
+  fields: { topic?: unknown; caption?: unknown; visual?: unknown; media?: unknown },
+  mediaFiles: string[],
+): Promise<string> {
+  const step = await lockStep(sql, stepId);
+  if (step.status !== "started") throw new UserError(`Step ${stepId} is ${step.status}; start it first.`);
+  const [post] = await sql<{ status: string; taskId: number | null; caption: string; format: string }[]>`
+    select status, task_id as "taskId", caption, format from posts where id = ${postId} for update`;
+  if (!post || post.taskId !== step.taskId) throw new UserError(`Post ${postId} is not part of task ${step.taskId}.`);
+  const texts = { topic: fields.topic, caption: fields.caption, visual: fields.visual };
+  const changesText = Object.values(texts).some((value) => value !== undefined);
+  if (!changesText && fields.media === undefined) throw new UserError("Give topic, caption, visual or media.");
+  if (!["todo", "changes", "text_review", "text_ok", "review"].includes(post.status)) throw new UserError(`Post ${postId} is ${post.status}; it cannot be changed.`);
+  let status = post.status;
+  if (changesText) {
+    const set = (value: unknown, name: string, limit: number) => (value === undefined ? null : text(value, name, false, limit));
+    await sql`
+      update posts set topic = coalesce(${set(texts.topic, "topic", 300)}, topic), caption = coalesce(${set(texts.caption, "caption", 2200)}, caption),
+        visual = coalesce(${set(texts.visual, "visual", 20_000)}, visual), updated_at = now()
+      where id = ${postId}`;
+    status = "text_review";
+  }
+  if (fields.media !== undefined) {
+    if (changesText || !["text_ok", "review"].includes(post.status)) throw new UserError(`Wael must approve the text of ${postId} before media is added.`);
+    if (typeof fields.media !== "string" || !mediaFiles.includes(fields.media)) throw new UserError(`Media file ${String(fields.media)} does not exist in the marketing folder.`);
+    await sql`update posts set media = ${fields.media}, updated_at = now() where id = ${postId}`;
+    status = "review";
+  }
+  await sql`update posts set status = ${status} where id = ${postId}`;
+  return status;
+}
+
+// ---------- Standards ----------
+
+export function loadStandards(sql: ISql, approvedOnly: boolean) {
+  return sql<{ id: number; area: string; text: string; version: number; status: string }[]>`
+    select id, area, text, version, status from standards
+    where ${approvedOnly ? sql`status = 'approved'` : sql`status <> 'rejected'`} order by status = 'proposed' desc, id`;
+}
+
+/** Only Wael approves or rejects a proposed standard. */
+export async function decideStandard(sql: ISql, id: number, decision: unknown): Promise<void> {
+  const [standard] = await sql<{ status: string }[]>`select status from standards where id = ${id} for update`;
+  if (!standard) throw new UserError("المعيار مو موجود.");
+  if (standard.status !== "proposed") throw new UserError("المعيار مو بانتظار موافقتك.");
+  if (decision !== "approve" && decision !== "reject") throw new UserError("طلب مو صحيح.");
+  await sql`update standards set status = ${decision === "approve" ? "approved" : "rejected"}, decided_at = now(), updated_at = now() where id = ${id}`;
 }

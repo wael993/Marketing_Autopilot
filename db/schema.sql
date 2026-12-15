@@ -176,3 +176,44 @@ select e.id as employee_id, e.name,
   (select round(avg(extract(epoch from s.submitted_at - s.started_at) / 60))::int from task_steps s
     where s.employee_id = e.id and s.submitted_at is not null) as minutes_per_step
 from employees e;
+
+-- ===== Step 2: text approval before media, archive, batches, settings and standards =====
+
+-- Text approval (text_review → text_ok) comes before media is made, to save voice credits. Archived posts are kept as ideas.
+alter table posts drop constraint posts_status_check, drop constraint posts_check;
+alter table posts
+  add constraint posts_status_check check (status in
+    ('todo', 'text_review', 'text_ok', 'review', 'changes', 'approved', 'scheduled', 'published', 'archived')),
+  add constraint posts_check check ((media is not null and (caption <> '' or format = 'story'))
+    or status in ('todo', 'text_review', 'text_ok', 'changes', 'archived')),
+  add column platforms text not null default 'both' check (platforms in ('both', 'facebook', 'instagram')),
+  add column task_id integer references tasks; -- the batch that made it
+
+-- Official rules for every employee. Only Wael approves them; employees read the approved ones (task standards).
+create table standards (
+  id integer generated always as identity primary key,
+  area text not null,
+  text text not null check (text <> ''),
+  version integer not null default 1,
+  status text not null default 'proposed' check (status in ('proposed', 'approved', 'rejected')),
+  decided_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+insert into standards (area, text) values
+  ('brand', 'Colours only Teal #176560, Paper #F4F1EA, Ink #111111 and White. Flat: no gradient, no shadow. Sources: marketing/rivo-brand-guidelines.md and config/brand.md.'),
+  ('facts', 'Facts only from config/company.md, config/faq.md and marketing/rivo-knowledge.md. Never invent a feature, number, customer or offer. Price 49$ a year, free trial 7 days, WhatsApp and phone 0983231500. The old number 0933308241 must never appear.'),
+  ('writing', 'Levantine Arabic. No emoji, no hashtags, Latin digits, no competitor names, no ended offers. The phone number is written 0983231500 without spaces.'),
+  ('video', 'Strong hook, then the problem, then the mandatory closing: «طريق النجاح يبدأ من [X].» then «طريق النجاح يبدأ من ريڤو.» on one line; only X flips into the Rivo wordmark, X changes with the topic.'),
+  ('voice', 'Voice «Adb Shami – Social media», model eleven_v4. Write ريفو with ف and numbers in words. Generate once, with timestamps, only from the text Wael approved word for word.'),
+  ('sound', 'Sound effects from marketing/sfx, clear and 8–12 dB under the voice. Every meaningful movement gets a matching sound.'),
+  ('sizes', 'Reel and story 1080×1920, post and carousel 1080×1350. Final video loudness about -14 LUFS.'),
+  ('keys', 'The ElevenLabs key is in the .env file of this repository (Marketing_Autopilot/.env, ELEVENLABS_API_KEY). It is never opened, printed or copied; scripts read it themselves.'),
+  ('limits', 'Never publish anything Wael did not approve. Never create, change or stop paid ads. Never change the storePlatform repository (read only).');
+
+-- App settings, one JSON value per key, checked in src/batch.ts.
+create table settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);

@@ -79,4 +79,6 @@ npm run -s task                   # the task engine: lists its commands (start, 
 Wael creates a task in the app (tab «المهام»), then asks Claude Code to run the general manager on it.
 The GM saves the steps; each employee starts a step with `npm run -s task -- start <step>` and ends it with `submit`.
 A step stays blocked until the employee confirms every new or changed lesson in its own words (`ack`); this is checked in code ([src/company.ts](src/company.ts)), not in the prompts.
-The app shows the tasks, the company lessons waiting for Wael's approval, and each employee's performance.
+The app shows the tasks, the company lessons and standards waiting for Wael's approval, and each employee's performance.
+«جهّز دفعة» (tab «المهام») makes the empty posts of the next days from the settings (tab «الإعدادات») and a task for the GM.
+Post status: needs work → text waiting for approval → text approved → (image or video made) → waiting for approval → approved → scheduled → published. Old ideas are archived.

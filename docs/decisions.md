@@ -43,3 +43,9 @@ Record each decision with date and reason.
 | 2026-12-15 | `task:ack` takes the step too (`ack <step> <lesson> "<text>"`) | The step says which employee confirms and what "the current step" is |
 | 2026-12-15 | Task status `in_review` dropped: review happens per step | Simpler; the steps already show it |
 | 2026-12-15 | First-pass rate = share of finished tasks with the employee that Wael approved without changes | Matches "Wael approved without changes" in the design |
+| 2026-12-15 | The review is the reviewer's verdict on the step itself; no separate reviewer steps | Approved by Wael; a separate step only repeated the check |
+| 2026-12-15 | Text approval before media: posts go `text_review` → `text_ok` → media → `review` → `approved`; the code refuses media before the text is approved | Saves ElevenLabs credits; the voice is made once from approved words |
+| 2026-12-15 | Posts get `task_id` (the batch that made them) and `platforms`; `posts.step_id` was not added | A batch post is worked on by several steps (text, then media) |
+| 2026-12-15 | Settings are one checked JSON value in a `settings` table; the default daily mix is empty | Wael fills in the mix himself; no schema change per new setting |
+| 2026-12-15 | A batch starts the day after the last batch day, at the earliest tomorrow; existing posts of a day count toward its mix | Scheduled posts stay and fill their slot |
+| 2026-12-15 | The database moved to port 5435 | 5434 is used by Rivo's `store-local-pg` |

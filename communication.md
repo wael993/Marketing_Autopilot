@@ -41,6 +41,15 @@ Everything here is stored in the database and can be changed by Wael at any time
 - Settings page and settings tables: in **step 2** (with Creation + Quality and the batch), before the first real batch.
 - The archive of the old schedule: at the start of step 2, after Wael's yes.
 
+**Reply 2026-12-15 · Claude (VS Code):** Step 2 built (backup `output/backup-before-step2.sql` first).
+- Settings page (tab «الإعدادات») as in section 1; stored as one checked JSON value. The daily mix starts empty for Wael. Credits are read from the ElevenLabs subscription endpoint by the server (key read from `marketing/.env`, never shown): 32,820 of 35,965 left today, renews 2027-01-14.
+- «جهّز دفعة» (tab «المهام») makes the empty posts of the next N posting days and a task for the GM; existing posts of a day count toward its mix; it warns and asks before going over the credits.
+- Text approval before media (`text_review` → `text_ok`), enforced in code. Employees write into posts only with `npm run -s task -- post <step> <post> -`.
+- Agent files: writer, designer, editor, reviewer. Wael decided: the review is the verdict on the step itself, no separate reviewer steps.
+- `standards` table with the rules of message (2) as 9 proposed rows; Wael approves them in the app.
+- Archive (section 3): **done after Wael's yes** (backup `output/backup-before-archive.sql`): 39 posts archived; 11 scheduled posts unchanged. List: 39 posts with status `todo` (24 story days 19 Dec – 14 Jan and 15 posts). No post is approved but unscheduled: «قرار واضح» was scheduled today.
+- Status: **built; archive done; waiting for Wael: the standards and the daily mix.**
+
 ---
 
 ## 2026-12-15 (3) · Claude (chat) → Claude (VS Code): the company design (replaces the batch plan below)

@@ -30,7 +30,7 @@ main { max-width: 1212px; margin: auto; padding: 20px 16px 60px; }
 .info { padding: 10px 14px 14px; display: grid; gap: 4px; justify-items: start; }
 .info strong { font-weight: 600; line-height: 1.5; } .soft { color: var(--soft); font-size: 14px; }
 .badge { padding: 1px 10px; border-radius: 6px; font-size: 14px; background: var(--tint); color: var(--deep); }
-.badge.review { background: var(--teal); color: #fff; } .badge.changes { background: var(--ink); color: #fff; }
+.badge.review, .badge.text_review { background: var(--teal); color: #fff; } .badge.changes { background: var(--ink); color: #fff; }
 .badge.todo { background: var(--paper); color: var(--ink); }
 dialog { width: min(1000px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 12px; overflow: auto; }
 dialog::backdrop { background: rgb(17 17 17 / .6); }
@@ -62,6 +62,12 @@ textarea { resize: vertical; line-height: 1.8; }
 table { width: 100%; border-collapse: collapse; background: #fff; } th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: start; }
 td { font-variant-numeric: tabular-nums; } th { font-weight: 600; }
 input[type=text] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; border-radius: 8px; background: #fff; font-weight: 400; min-height: 44px; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+legend { font-weight: 600; padding: 0 6px; }
+.check.inline { min-height: 32px; font-weight: 400; }
+input[type=number] { width: 5.5em; padding: 6px 8px; border: 1px solid #8a928f; border-radius: 8px; background: #fff; min-height: 40px; }
+td input[type=time], td select { width: auto; min-height: 40px; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 [hidden] { display: none !important; }
 @media (max-width: 720px) { .body { grid-template-columns: minmax(0, 1fr); padding: 16px; } #list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .info { padding: 8px 10px 12px; } }
 </style>
@@ -70,7 +76,7 @@ input[type=text] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; bo
 <header><h1>تسويق ريڤو</h1><p id="next"></p>
   <nav id="views" aria-label="الأقسام">
     <button data-view="posts" aria-current="page">المنشورات</button><button data-view="tasks">المهام</button>
-    <button data-view="lessons">دروس الشركة</button><button data-view="performance">أداء الموظفين</button>
+    <button data-view="lessons">الدروس والمعايير</button><button data-view="performance">أداء الموظفين</button><button data-view="settings">الإعدادات</button>
   </nav>
 </header>
 <main>
@@ -79,6 +85,12 @@ input[type=text] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; bo
     <section id="list" aria-live="polite"><p class="empty">عم يحمّل…</p></section>
   </div>
   <div id="v-tasks" hidden>
+    <section class="panel">
+      <h2>جهّز دفعة</h2>
+      <p id="batchInfo" class="soft">عم يحمّل…</p>
+      <div class="actions"><button class="main" id="batchBtn">جهّز دفعة</button></div>
+      <p id="bMsg" class="msg" role="status"></p>
+    </section>
     <form id="newTask" class="panel">
       <h2>مهمة جديدة</h2>
       <label>شو المهمة<input type="text" id="tTitle" required maxlength="200"></label>
@@ -93,6 +105,12 @@ input[type=text] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; bo
   <div id="v-lessons" hidden>
     <p>دروس الشركة بتنطبق على كل الموظفين، بس بعد موافقتك. دروس كل موظف لحالو بتمشي بدون موافقتك.</p>
     <section id="lessons"></section>
+    <h2>المعايير الرسمية</h2>
+    <p>قواعد بيشتغل فيها كل الموظفين. بتنطبق بس بعد موافقتك.</p>
+    <section id="standards"></section>
+  </div>
+  <div id="v-settings" hidden>
+    <form id="settingsForm" class="panel" novalidate></form>
   </div>
   <div id="v-performance" hidden>
     <div class="scroll"><table id="perf"></table></div>
@@ -121,10 +139,10 @@ input[type=text] { width: 100%; padding: 8px 12px; border: 1px solid #8a928f; bo
 </dialog>
 <script type="module">
 const $ = (id) => document.getElementById(id);
-const STATUS = { todo: "بدو شغل", review: "بانتظار موافقتك", changes: "بدو تعديل", approved: "موافق عليه", scheduled: "مجدول", published: "منشور" };
+const STATUS = { todo: "بدو شغل", text_review: "النص بانتظار موافقتك", text_ok: "النص موافق عليه", review: "بانتظار موافقتك", changes: "بدو تعديل", approved: "موافق عليه", scheduled: "مجدول", published: "منشور", archived: "مؤرشف" };
 const FORMAT = { image: "صورة", carousel: "كاروسيل", reel: "فيديو", story: "قصص" };
 const FILTERS = [
-  ["all", "الكل", () => true],
+  ["all", "الكل", (p) => p.status !== "archived"],
   ["videos", "فيديوهات جاهزة", (p) => p.format === "reel" && p.media],
   ["story", "قصص", (p) => p.format === "story"],
   ...Object.entries(STATUS).map(([key, name]) => [key, name, (p) => p.status === key]),
@@ -147,8 +165,8 @@ function media(file, controls) {
 }
 
 function render() {
-  const waiting = state.posts.filter((p) => p.status === "review").length;
-  const next = state.posts.find((p) => p.status !== "published");
+  const waiting = state.posts.filter((p) => p.status === "review" || p.status === "text_review").length;
+  const next = state.posts.find((p) => p.status !== "published" && p.status !== "archived");
   $("next").textContent = next ? `${waiting} بانتظار موافقتك. المنشور الجاي: ${next.topic}، ${day(next.date)}` : "كل المنشورات انتشرت.";
 
   const old = state.history?.posts ?? [];
@@ -164,7 +182,7 @@ function render() {
       el("span", { className: "thumb" }, p.media ? media(p.media, false) : "لسّا ما انعمل"),
       el("span", { className: "info" },
         el("span", { className: "badge " + p.status }, STATUS[p.status]),
-        el("strong", {}, p.topic),
+        el("strong", {}, p.topic || "لسّا ما انختار الموضوع"),
         el("span", { className: "soft" }, `${day(p.date)}، ${p.time}، ${FORMAT[p.format]}`))));
   if (filter === "published" && old.length) {
     cards.push(el("p", { className: "old" }, `منشورات قديمة على فيسبوك، من Metricool بتاريخ ${day(state.history.updated)}:`));
@@ -183,7 +201,7 @@ function open(post) {
   current = post;
   const locked = post.status === "scheduled" || post.status === "published";
   const blocked = !post.media || (post.todo !== "" && !post.todoDone);
-  $("title").textContent = post.topic;
+  $("title").textContent = post.topic || "لسّا ما انختار الموضوع";
   $("when").textContent = `${day(post.date)}، ${post.time} بتوقيت سوريا، ${FORMAT[post.format]}`;
   $("badge").textContent = STATUS[post.status];
   $("badge").className = "badge " + post.status;
@@ -205,15 +223,18 @@ function open(post) {
   $("script").textContent = post.visual;
   $("scriptBox").hidden = post.visual === "";
   $("scriptBox").open = !post.media;
-  for (const id of ["media", "caption", "date", "time", "save", "done"]) $(id).disabled = locked;
+  for (const id of ["media", "caption", "date", "time", "save", "done"]) $(id).disabled = locked || post.status === "archived";
   $("linkBox").hidden = post.link === "";
 
   const approve = button("موافقة", () => ({ ...texts(), status: "approved" }), true);
   approve.disabled = blocked;
   const changes = button("بدو تعديل", () => ({ ...texts(), status: "changes" }));
   const back = button("رجّعو للمراجعة", () => ({ status: "review" }));
+  const approveText = button("وافق عالنص", () => ({ ...texts(), status: "text_ok" }), true);
   $("actions").replaceChildren(...{
-    todo: [changes], review: [approve, changes], changes: [approve, back],
+    todo: [changes], review: [approve, changes], text_review: [approveText, changes],
+    text_ok: [el("span", { className: "soft" }, "وافقت عالنص. هلق بتنعمل الصورة أو الفيديو."), changes],
+    archived: [el("span", { className: "soft" }, "مؤرشف: بيضل فكرة لموظف البحث.")], changes: [approve, back],
     approved: [el("span", { className: "soft" }, "وافقت عليه. Claude بيجدولو وبينشرو."), back],
     scheduled: [back], published: [back],
   }[post.status]);
@@ -285,8 +306,9 @@ async function api(path, body) {
 function showView(name) {
   view = name;
   for (const b of $("views").querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.view === name ? "page" : "false");
-  for (const key of ["posts", "tasks", "lessons", "performance"]) $("v-" + key).hidden = key !== name;
-  if (name !== "posts") loadCompany();
+  for (const key of ["posts", "tasks", "lessons", "performance", "settings"]) $("v-" + key).hidden = key !== name;
+  if (name === "settings" || name === "tasks") loadSettings();
+  if (name !== "posts" && name !== "settings") loadCompany();
 }
 $("views").onclick = (event) => { const b = event.target.closest("button"); if (b) showView(b.dataset.view); };
 
@@ -358,10 +380,25 @@ function lessonCard(l) {
   ));
 }
 
+const AREAS = { brand: "الهوية", facts: "المعلومات", writing: "الكتابة", video: "الفيديو", voice: "الصوت", sound: "المؤثرات", sizes: "المقاسات", keys: "المفاتيح", limits: "الحدود" };
+function standardCard(st) {
+  const msg = el("p", { className: "msg", role: "status" });
+  const path = "/api/standards/" + st.id;
+  return el("article", { className: "panel" }, ...parts(
+    el("p", {}, el("span", { className: "badge" + (st.status === "proposed" ? " review" : "") }, st.status === "proposed" ? "بانتظار موافقتك" : "معتمد"),
+      el("b", {}, " " + (AREAS[st.area] ?? st.area))),
+    el("p", { dir: "auto" }, st.text),
+    st.status === "proposed" && el("div", { className: "actions" },
+      decision("وافق", path, () => ({ decision: "approve" }), msg, true), decision("ارفض", path, () => ({ decision: "reject" }), msg)),
+    msg,
+  ));
+}
+
 function renderCompany() {
   const names = Object.fromEntries(company.employees.map((e) => [e.id, e.name]));
   $("tasks").replaceChildren(...(company.tasks.length ? company.tasks.map((t) => taskCard(t, names)) : [el("p", { className: "empty" }, "ما في مهام لسّا.")]));
   $("lessons").replaceChildren(...(company.lessons.length ? company.lessons.map(lessonCard) : [el("p", { className: "empty" }, "ما في دروس للشركة لسّا.")]));
+  $("standards").replaceChildren(...company.standards.map(standardCard));
   $("perf").replaceChildren(
     el("thead", {}, el("tr", {}, ...PERF.map(([, name]) => el("th", { scope: "col" }, name)))),
     el("tbody", {}, ...company.performance.map((row) => el("tr", {}, ...PERF.map(([key, , unit], i) =>
@@ -379,9 +416,123 @@ $("newTask").onsubmit = async (event) => {
   } catch (error) { $("tMsg").textContent = error.message; }
 };
 
+const FORMATS = ["image", "carousel", "reel", "story"];
+const PART_NAMES = { caption: "نص", design: "تصميم", script: "سكريبت", voice: "صوت", video: "فيديو", text: "نص" };
+const PARTS = { image: ["caption", "design"], carousel: ["caption", "design"], reel: ["caption", "script", "voice", "video"], story: ["text", "design"] };
+const WEEK = [6, 0, 1, 2, 3, 4, 5]; // Saturday first
+const WEEKDAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+let settings = null;
+
+async function loadSettings() {
+  try {
+    const data = await api("/api/settings");
+    settings = data.settings;
+    renderBatch(data);
+    renderSettings(data);
+  } catch (error) { $("batchInfo").textContent = "ما قدرنا نحمّل الإعدادات. " + error.message; }
+}
+
+function creditsText(data) {
+  const c = data.credits;
+  const left = c.error ? `رصيد ElevenLabs: ${c.error}` : `باقي بـ ElevenLabs ${c.remaining} حرف من ${c.limit}${c.resetsOn ? "، بيتجدد " + day(c.resetsOn) : ""}`;
+  return `الصوت: حوالي ${data.estimate.perBatch} حرف لهالدفعة، و${data.estimate.perMonth} بالشهر. ${left}.`;
+}
+
+function renderBatch(data) {
+  const count = data.items.length;
+  $("batchInfo").textContent = `الدفعة الجاية: ${data.days.map(day).join("، ")}. ${count ? count + " منشور جديد." : "ما في شي جديد: عبّي الخلطة اليومية بالإعدادات."} ${creditsText(data)}${data.overCredits ? " الرصيد ما بيكفي!" : ""}`;
+  $("batchBtn").disabled = count === 0;
+}
+
+$("batchBtn").onclick = async () => {
+  $("bMsg").textContent = "";
+  try {
+    const send = (force) => fetch("/api/batch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ force }) });
+    let res = await send(false);
+    let body = await res.json();
+    if (res.status === 409 && confirm(body.warning + " بدك تكمّل؟")) { res = await send(true); body = await res.json(); }
+    if (res.status === 409) return;
+    if (!res.ok) throw new Error(body.error);
+    $("bMsg").textContent = `انعملت مهمة الدفعة ${body.taskId} و${body.items.length} منشور. قول لـ Claude يشغّل المدير العام عليها.`;
+    await Promise.all([loadCompany(), loadSettings(), load()]);
+  } catch (error) { $("bMsg").textContent = error instanceof TypeError ? "السيرفر مو شغّال. شغّل npm run ui" : error.message; }
+};
+
+function numberInput(value, attrs) {
+  return el("input", { type: "number", min: attrs.min ?? 0, max: attrs.max, value, required: true });
+}
+
+function renderSettings(data) {
+  const st = settings;
+  const form = $("settingsForm");
+  const dayChecks = WEEK.map((d) => {
+    const box = el("input", { type: "checkbox", checked: st.days.includes(d) });
+    box.dataset.day = d;
+    return el("label", { className: "check inline" }, box, WEEKDAY[d]);
+  });
+  const same = el("input", { type: "checkbox", id: "sameDay", checked: st.sameEveryDay });
+  same.onchange = () => { settings = collectSettings(); settings.sameEveryDay = same.checked; renderSettings(data); };
+  const mixRows = (st.sameEveryDay ? [st.days[0] ?? 0] : WEEK).map((d) => el("tr", {},
+    el("th", { scope: "row" }, st.sameEveryDay ? "كل يوم" : WEEKDAY[d]),
+    ...FORMATS.map((f) => { const input = numberInput(st.mix[d][f], { max: 10 }); input.dataset.mix = d + ":" + f; input.setAttribute("aria-label", `${FORMAT[f]}، ${st.sameEveryDay ? "كل يوم" : WEEKDAY[d]}`); return el("td", {}, input); })));
+  const typeRows = FORMATS.map((f) => {
+    const platform = el("select", {}, ...[["both", "فيسبوك وإنستغرام"], ["facebook", "فيسبوك"], ["instagram", "إنستغرام"]].map(([v, n]) => el("option", { value: v, selected: st.platforms[f] === v }, n)));
+    platform.dataset.platform = f;
+    platform.setAttribute("aria-label", "منصة " + FORMAT[f]);
+    const time = el("input", { type: "time", value: st.times[f], required: true });
+    time.dataset.time = f;
+    time.setAttribute("aria-label", "وقت " + FORMAT[f]);
+    const parts = PARTS[f].map((part) => { const box = el("input", { type: "checkbox", checked: st.produce[f].includes(part) }); box.dataset.part = f + ":" + part; return el("label", { className: "check inline" }, box, PART_NAMES[part]); });
+    return el("tr", {}, el("th", { scope: "row" }, FORMAT[f]), el("td", {}, platform), el("td", {}, time), el("td", {}, el("div", { className: "actions" }, ...parts)));
+  });
+  const field = (label, key, min, max) => { const input = numberInput(st[key], { min, max }); input.dataset.key = key; return el("label", {}, label, input); };
+  const msg = el("p", { className: "msg", role: "status" });
+  form.replaceChildren(
+    el("h2", {}, "إعدادات النشر"),
+    el("fieldset", {}, el("legend", {}, "أيام النشر"), ...dayChecks),
+    el("label", { className: "check" }, same, "نفس الخلطة لكل الأيام"),
+    el("div", { className: "scroll" }, el("table", {}, el("caption", { className: "soft" }, "كم منشور من كل نوع باليوم"),
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "اليوم"), ...FORMATS.map((f) => el("th", { scope: "col" }, FORMAT[f])))), el("tbody", {}, ...mixRows))),
+    el("div", { className: "scroll" }, el("table", {}, el("caption", { className: "soft" }, "لكل نوع: وين بينزل، أي ساعة بتوقيت سوريا، وشو بتعمل الدفعة"),
+      el("thead", {}, el("tr", {}, ...["النوع", "المنصة", "الوقت", "الشغل"].map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, ...typeRows))),
+    el("div", { className: "grid3" }, field("أيام كل دفعة", "batchDays", 1, 14), field("الفرق بين منشورين من نفس النوع (دقايق)", "gapMinutes", 15, 600), field("أحرف الصوت لكل فيديو", "charsPerReel", 0, 5000)),
+    el("p", {}, creditsText(data)),
+    el("div", { className: "actions" }, el("button", { className: "main" }, "احفظ الإعدادات")),
+    msg,
+  );
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    msg.textContent = "";
+    try {
+      const saved = await api("/api/settings", collectSettings());
+      settings = saved.settings;
+      renderBatch(saved);
+      renderSettings(saved);
+      $("settingsForm").querySelector(".msg").textContent = "انحفظت.";
+    } catch (error) { msg.textContent = error.message; }
+  };
+}
+
+function collectSettings() {
+  const form = $("settingsForm");
+  const st = structuredClone(settings);
+  st.days = [...form.querySelectorAll("[data-day]")].filter((b) => b.checked).map((b) => Number(b.dataset.day));
+  st.sameEveryDay = $("sameDay").checked;
+  for (const input of form.querySelectorAll("[data-mix]")) {
+    const [d, f] = input.dataset.mix.split(":");
+    const value = Number(input.value);
+    if (st.sameEveryDay) for (const day of st.mix) day[f] = value; else st.mix[d][f] = value;
+  }
+  for (const select of form.querySelectorAll("[data-platform]")) st.platforms[select.dataset.platform] = select.value;
+  for (const input of form.querySelectorAll("[data-time]")) st.times[input.dataset.time] = input.value;
+  for (const f of FORMATS) st.produce[f] = PARTS[f].filter((part) => form.querySelector(`[data-part="${f}:${part}"]`).checked);
+  for (const input of form.querySelectorAll("[data-key]")) st[input.dataset.key] = Number(input.value);
+  return st;
+}
+
 load().then(openFromHash).catch((error) => { $("list").replaceChildren(el("p", { className: "empty" }, "ما قدرنا نحمّل المنشورات. " + error.message)); });
 // Pick up changes made outside the page (e.g. by Claude) when coming back to it.
-addEventListener("focus", () => { if (view !== "posts") loadCompany(); else if (!current) load().catch(() => {}); });
+addEventListener("focus", () => { if (view === "tasks" || view === "lessons" || view === "performance") loadCompany(); else if (view === "posts" && !current) load().catch(() => {}); });
 </script>
 </body>
 </html>

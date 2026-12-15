@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-export type Status = "todo" | "review" | "changes" | "approved" | "scheduled" | "published";
+export type Status = "todo" | "text_review" | "text_ok" | "review" | "changes" | "approved" | "scheduled" | "published" | "archived";
 
 export interface Post {
   id: string;
@@ -18,6 +18,7 @@ export interface Post {
   todo: string;
   todoDone: boolean;
   status: Status;
+  platforms: "both" | "facebook" | "instagram";
   note: string;
   link: string;
 }
@@ -41,6 +42,7 @@ function text(value: unknown, limit: number): string {
 /** Applies one change from the page. Throws a UserError (shown to the user) if it is not allowed. */
 export function applyChange(post: Post, change: Record<string, unknown>, mediaFiles: string[]): Post {
   const next = { ...post };
+  if (post.status === "archived") throw new UserError("المنشور مؤرشف.");
   const locked = post.status === "scheduled" || post.status === "published";
 
   if (["caption", "media", "todoDone", "date", "time"].some((field) => field in change)) {
@@ -75,13 +77,18 @@ export function applyChange(post: Post, change: Record<string, unknown>, mediaFi
   const edited = next.caption !== post.caption || next.media !== post.media || (post.todoDone && !next.todoDone);
   if (edited && post.status === "approved") next.status = "review";
   const written = next.caption !== "" || next.format === "story";
-  if (next.media && written && post.status === "todo") next.status = "review";
+  if (next.media && written && (post.status === "todo" || post.status === "text_ok")) next.status = "review";
 
   if ("status" in change) {
     const open = next.todo !== "" && !next.todoDone;
     switch (change.status) {
       case "review":
         next.status = next.media && written ? "review" : "todo";
+        break;
+      case "text_ok":
+        // Wael approves the text before the media is made (saves voice credits).
+        if (post.status !== "text_review") throw new UserError("النص مو بانتظار موافقتك.");
+        next.status = "text_ok";
         break;
       case "changes":
         if (next.note === "") throw new UserError("اكتب شو بدك يتعدّل.");

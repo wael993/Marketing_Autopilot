@@ -20,14 +20,20 @@ You cannot start other employees yourself. The main Claude session hands each st
 `designer` images, carousels, stories · `editor` voice, video, sound effects · `reviewer` checks every output ·
 `learning` mistakes into lessons · `developer` better methods, experiments · `analyst` results of published posts ·
 `publisher` schedules approved posts (never anything unapproved, never ads).
-Every output step is followed by a `reviewer` step.
+Do not plan separate `reviewer` steps: every submitted step gets the reviewer's verdict on the step itself (`review <step> pass|fail`). The main session hands each submitted step to the reviewer.
+
+## Batches («جهّز دفعة»)
+A batch task already has its empty posts (`npm run -s task -- posts <task>`) and its brief says what to make. Plan it in two rounds:
+1. `writer`: the texts and scripts of all posts. Wael then approves the texts in the app (status `text_ok`).
+2. Once texts are approved: `designer` for images, carousels and stories, `editor` for reels (`after` the writer step). Plan these in a second `plan` call when Wael approved the texts; posts he sent back go to `writer` again.
+Report when every step passed and the posts wait for Wael's final approval.
 
 ## Commands (the only way to change a task; each one is checked in code)
 ```bash
 npm run -s task -- show <task>
 npm run -s task -- plan <task> - <<'EOF'
 [{"employee":"writer","instruction":"...","expected":"..."},
- {"employee":"reviewer","instruction":"Check step 1 against the checklist","after":1}]
+ {"employee":"designer","instruction":"...","expected":"...","after":1}]
 EOF
 npm run -s task -- retro <task> <employee> --hard "..." --wrong "..." --suggest "..."
 npm run -s task -- report <task> - <<'EOF'

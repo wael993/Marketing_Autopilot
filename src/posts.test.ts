@@ -8,7 +8,7 @@ import { applyChange, listMedia, resolveMedia, type Post } from "./posts.ts";
 const files = ["posts/a.png", "posts/b.png"];
 const post: Post = {
   id: "2026-12-19", date: "2026-12-19", time: "14:00", topic: "t", format: "image", caption: "c", visual: "",
-  media: "posts/a.png", todo: "", todoDone: false, status: "review", note: "", link: "",
+  media: "posts/a.png", todo: "", todoDone: false, status: "review", note: "", link: "", platforms: "both",
 };
 
 test("approves, schedules and publishes in that order only", () => {
@@ -81,4 +81,14 @@ test("serves only media files inside the marketing folder", () => {
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test("the text is approved before media; media then moves the post to review; archived posts are locked", () => {
+  const draft: Post = { ...post, media: null, status: "text_review" };
+  assert.throws(() => applyChange({ ...draft, status: "todo" }, { status: "text_ok" }, files));
+  assert.throws(() => applyChange(draft, { status: "approved" }, files));
+  const textOk = applyChange(draft, { status: "text_ok" }, files);
+  assert.equal(textOk.status, "text_ok");
+  assert.equal(applyChange(textOk, { media: "posts/a.png" }, files).status, "review");
+  assert.throws(() => applyChange({ ...post, status: "archived" }, { note: "x" }, files), /مؤرشف/);
 });

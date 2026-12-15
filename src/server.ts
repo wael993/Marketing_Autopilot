@@ -1,7 +1,8 @@
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
-import { createTask, decideLesson, decideTask, loadCompany } from "./company.ts";
+import { prepareBatch, readCredits, saveSettings, syriaToday } from "./batch.ts";
+import { createTask, decideLesson, decideStandard, decideTask, loadCompany } from "./company.ts";
 import { changePost, connect, loadHistory, loadPosts } from "./db.ts";
 import { listMedia, MEDIA_TYPES, resolveMedia, UserError } from "./posts.ts";
 
@@ -9,8 +10,15 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const PORT = Number(process.env.PORT ?? 4400);
 const MARKETING_DIR = path.resolve(ROOT, process.env.MARKETING_DIR ?? "../marketing");
 const PAGE = path.join(import.meta.dirname, "ui.html");
+const ENV_FILE = path.join(ROOT, ".env"); // ELEVENLABS_API_KEY; read by the server, never sent to the page
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
 const sql = connect();
+
+/** What the settings page shows: the settings, the next batch and the voice credits. Nothing is saved. */
+async function batchPreview() {
+  const credits = await readCredits(ENV_FILE);
+  return sql.begin((tx) => prepareBatch(tx, { today: syriaToday(), credits, create: false }));
+}
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
@@ -82,6 +90,8 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     sendMedia(req, res, decodeURIComponent(pathname.slice("/media/".length)));
   } else if (req.method === "GET" && pathname === "/api/company") {
     sendJson(res, 200, await loadCompany(sql));
+  } else if (req.method === "GET" && pathname === "/api/settings") {
+    sendJson(res, 200, await batchPreview());
   } else if (req.method !== "POST") {
     sendJson(res, 404, { error: "الصفحة مو موجودة." });
   } else if (!req.headers["content-type"]?.startsWith("application/json")) {
@@ -89,6 +99,19 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   } else if (pathname === "/api/tasks") {
     const body = await readJson(req);
     sendJson(res, 200, { id: await sql.begin((tx) => createTask(tx, { title: body.title, brief: body.brief, expected: body.expected, due: body.due })) });
+  } else if (pathname === "/api/settings") {
+    const body = await readJson(req);
+    await sql.begin((tx) => saveSettings(tx, body));
+    sendJson(res, 200, await batchPreview());
+  } else if (pathname === "/api/batch") {
+    const body = await readJson(req);
+    const credits = await readCredits(ENV_FILE);
+    const result = await sql.begin((tx) => prepareBatch(tx, { today: syriaToday(), credits, create: true, force: body.force === true }));
+    sendJson(res, "warning" in result ? 409 : 200, result);
+  } else if (/^\/api\/standards\/\d+$/.test(pathname)) {
+    const body = await readJson(req);
+    await sql.begin((tx) => decideStandard(tx, Number(pathname.split("/")[3]), body.decision));
+    sendJson(res, 200, await loadCompany(sql));
   } else if (/^\/api\/(tasks|lessons)\/\d+$/.test(pathname)) {
     const body = await readJson(req);
     const id = Number(pathname.split("/")[3]);

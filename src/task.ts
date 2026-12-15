@@ -1,22 +1,29 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { parseArgs } from "node:util";
 import type { ISql } from "postgres";
 import * as company from "./company.ts";
 import { connect } from "./db.ts";
-import { UserError } from "./posts.ts";
+import { listMedia, UserError } from "./posts.ts";
+
+const MARKETING_DIR = path.resolve(import.meta.dirname, "..", process.env.MARKETING_DIR ?? "../marketing");
 
 // The task engine on the command line: `npm run -s task -- <command> ...`. Each call is one transaction.
 
 const USAGE = `Commands (npm run -s task -- <command> ...):
   list                                   all tasks
   show <task>                            a task with its steps and retro
+  posts <task>                           the posts of a batch task, with their text
+  standards                              the official rules Wael approved: read them before you work
+  post <step> <post> -                   write into a post of your started step; JSON on stdin: {"topic","caption","visual"} or {"media":"videos/x.mp4"}
+                                         new text goes to Wael for approval; media only after he approved the text
   new "<title>" [--brief ..] [--expected ..] [--due YYYY-MM-DD] [--by <who>]
   plan <task> '<json>' | -               GM: steps as JSON (- reads stdin): [{"employee":"writer","instruction":"..","expected":"..","after":1}]
   start <step>                           the only way to start a step; shows lessons to confirm
   ack <step> <lesson> "<the rule in your own words + how it applies to this step>"
   submit <step> "<output>" | -           - reads the output from stdin: use it for more than one line (npm on Windows cuts arguments at the first line break)
   mistake <step> --by <who> --tags a,b --desc ".." [--cause ..] [--fix ..] [--severity low|medium|high] [--lesson <id>]
-  review <step> pass|fail                fail needs a mistake logged for this round first
+  review <step> pass|fail                reviewer: the verdict on a submitted step; fail needs a mistake logged for this round first
   applied <lesson> <step>                reviewer: the lesson was used in this step's output
   lesson new --title .. --why .. [--do ..] [--dont ..] (--for a,b | --mistake <id> | --company) --by <who>
   lesson change <lesson> material|minor [--title ..] [--do ..] [--dont ..] [--why ..]
@@ -98,6 +105,29 @@ export async function run(sql: ISql, argv: string[], stdin = () => readFileSync(
       const [task] = await company.loadTasks(sql, id(args[0], "task"));
       if (!task) throw new UserError(`Task ${args[0]} does not exist.`);
       return formatTask(task);
+    }
+    case "posts": {
+      const posts = await company.loadTaskPosts(sql, id(args[0], "task"));
+      if (!posts.length) return "No posts in this task.";
+      return posts.map((p) => [`${p.id} · ${p.date} ${p.time} · ${p.format} · ${p.platforms} · ${p.status}${p.topic ? ` · «${p.topic}»` : ""}`,
+        p.caption && `  caption: ${p.caption}`, p.visual && `  visual/script: ${p.visual}`, p.media && `  media: ${p.media}`, p.note && `  Wael's note: ${p.note}`]
+        .filter(Boolean).join("\n")).join("\n\n");
+    }
+    case "standards": {
+      const standards = await company.loadStandards(sql, true);
+      return standards.length ? standards.map((s) => `[${s.area}] ${s.text}`).join("\n") : "No approved standards yet. Follow config/ and the agent file.";
+    }
+    case "post": {
+      if (args[2] !== "-") throw new UserError('Give the fields as JSON on stdin: post <step> <post> -');
+      let fields: unknown;
+      try {
+        fields = JSON.parse(stdin());
+      } catch {
+        throw new UserError("The post fields are not valid JSON.");
+      }
+      if (typeof fields !== "object" || fields === null) throw new UserError("The post fields must be a JSON object.");
+      const status = await company.writePost(sql, id(args[0], "step"), args[1] ?? "", fields, listMedia(MARKETING_DIR));
+      return `Post ${args[1]} saved: ${status}.`;
     }
     case "new":
       return `Task ${await company.createTask(sql, { title: args[0], brief: o.brief, expected: o.expected, due: o.due, by: o.by })} created.`;

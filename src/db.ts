@@ -15,7 +15,7 @@ export function connect(): postgres.Sql {
 
 // Dates are read as text: a JavaScript Date could move them to another day.
 const columns = (sql: ISql) => sql`
-  id, date::text as date, time, topic, format, caption, visual, media, todo, todo_done as "todoDone", status, note, link`;
+  id, date::text as date, time, topic, format, caption, visual, media, todo, todo_done as "todoDone", status, note, link, platforms`;
 
 export function loadPosts(sql: ISql): Promise<Post[]> {
   return sql<Post[]>`select ${columns(sql)} from posts order by posts.date, time, id`;

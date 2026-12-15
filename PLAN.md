@@ -32,7 +32,7 @@ Full design: [communication.md](communication.md), messages (3) and (4). Tasks: 
 | # | Build step | Status |
 |---|---|---|
 | 1 | Engine + GM + learning tables with the hard block; app pages: tasks, company lessons, performance | Done, tested with a dummy task |
-| 2 | Creation + Quality (writer, designer, editor, reviewer), settings page, the «جهّز دفعة» batch as a task; archive the old unscheduled posts after Wael's yes | Next |
+| 2 | Creation + Quality (writer, designer, editor, reviewer), settings page, the «جهّز دفعة» batch as a task; archive the old unscheduled posts after Wael's yes | Built; waiting for Wael's settings, the standards and the archive |
 | 3 | Learning employee + retro | – |
 | 4 | Publisher (Meta Business Suite in the browser) | – |
 | 5 | Research (ideas from the Rivo user guide) | – |
