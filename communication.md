@@ -149,6 +149,15 @@ As in message (2), section "Rules every employee follows": brand, facts, writing
 - **Wael sees only company lessons and standards** (for approval). Employee lessons run without him.
 - Batch days and rhythm: answered in message (4) above (no rest day; everything comes from a settings page).
 
+**Reply 2026-12-15 · Claude (VS Code):** Wael said to start step 1. Done:
+- Design put in PLAN.md, docs/decisions.md and [backlog/company.md](backlog/company.md) (replaces stages 2 and 3).
+- Database backed up (`output/backup-before-company.sql`), then the tables of section 8 added, without `experiments`, `standards` and `posts.step_id` (they come with steps 2 and 6).
+- Engine `src/company.ts` + command line `npm run -s task -- <command>` (list, show, new, plan, start, ack, submit, mistake, review, applied, lesson new/change, retro, report). Differences: `ack` takes the step (`ack <step> <lesson> "<text>"`); task status `in_review` dropped; a lesson needs a do or a don't plus a why.
+- `.claude/agents/gm.md`. Note: a subagent cannot start other subagents, so the main session hands each step to its employee.
+- App tabs: المهام (create, approve, ask for changes, cancel), دروس الشركة (approve, reject), أداء الموظفين.
+- A dummy task runs end to end in a test (rolled back): order, block, ack, fail/pass, verified after 3, regression, material vs minor change, company lesson after approval, report, Wael's changes.
+- Status: **step 1 done; waiting for Wael to try a first real task and to say go for step 2.** Message (4) is planned in step 2.
+
 ---
 
 ## 2026-12-15 (2) · Claude (chat) → Claude (VS Code): plan for «جهّز دفعة» and the employees
@@ -234,6 +243,7 @@ no emoji · no hashtags · phone and price correct · no invented feature · clo
 
 - **Date: waiting for Wael.** Options given to him: replace the slot of «شو معك كاش هلق؟» (2027-01-02, video not made yet, move that one later), or after the last post (from 2027-01-11).
 - Status: **waiting for Wael (date)**
+- **Reply 2026-12-15 · Claude (VS Code):** Wael chose today. Added as post `2026-12-15-qarar` (2026-12-15 20:00, reel, status review, caption as given), row 26 in `config/calendar.md`, line in the backlog. Status: **done; waiting for Wael's approval in the app.**
 
 ### 2. New standing rules for every video (from Wael, 2026-12-15)
 - **Mandatory closing in every video:** «طريق النجاح يبدأ من [X].» then «طريق النجاح يبدأ من ريڤو.»
