@@ -29,9 +29,6 @@ function slides(media: string, mediaFiles: string[]): string[] {
 /** What goes into the day folder: files numbered in posting order, and text.txt with the caption of each number. */
 export function planDay(date: string, posts: DayPost[], mediaFiles: string[]) {
   const ready = posts.filter((p) => READY.includes(p.status) && p.media).sort((a, b) => (a.time + a.id < b.time + b.id ? -1 : 1));
-  // The batch folder: where most of the day's images are; a day of only videos goes to posts/.
-  const folders = ready.map((p) => path.posix.dirname(p.media!)).filter((dir) => dir.startsWith("posts/"));
-  const batch = folders.sort((a, b) => folders.filter((f) => f === b).length - folders.filter((f) => f === a).length)[0] ?? "posts";
   const files: { from: string; name: string }[] = [];
   const text: string[] = [];
   ready.forEach((post, i) => {
@@ -45,7 +42,7 @@ export function planDay(date: string, posts: DayPost[], mediaFiles: string[]) {
     text.push(`${head}\n${post.caption || "(بدون نص)"}`);
   });
   return {
-    folder: `${batch}/whatsapp/${date}`,
+    folder: `posts/whatsapp/${date}`,
     files,
     text: text.join("\n\n") + "\n",
     notReady: posts.filter((p) => p.status !== "archived" && !(READY.includes(p.status) && p.media)).length,
